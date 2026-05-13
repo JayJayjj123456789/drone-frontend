@@ -1,0 +1,765 @@
+﻿    <script>
+        // MOCK DATA FOR LOCAL TESTING
+        if (typeof google === 'undefined') {
+            window.google = {
+                script: {
+                    run: {
+                        withSuccessHandler: function(callback) {
+                            return {
+                                getMenuItems: function() {
+                                    setTimeout(() => callback([
+                                        {id: '1', name: 'ปากกาน้ำเงิน', category: 'stationary', price: 5, stock: 100, img: '', desc: 'ปากกาลูกลื่น'},
+                                        {id: '2', name: 'ขนมเลย์', category: 'snack', price: 20, stock: 50, img: '', desc: 'เลย์รสออริจินัล'},
+                                        {id: '3', name: 'น้ำดื่ม', category: 'snack', price: 10, stock: 100, img: '', desc: 'น้ำดื่มขวด 600ml'},
+                                        {id: '4', name: 'หน้ากากอนามัย', category: 'general', price: 5, stock: 200, img: '', desc: 'สีขาว 1 ชิ้น'}
+                                    ]), 500);
+                                },
+                                checkAdmin: function() {
+                                    setTimeout(() => callback({email: 'test@student.ac.th', isAdmin: true}), 500);
+                                },
+                                getOrders: function() {
+                                    setTimeout(() => callback([
+                                        {rowIndex: 2, timestamp: '05/05/2026 10:00:00', name: 'สมชาย', phone: '0812345678', address: 'ตึก 4', items: 'ปากกาน้ำเงิน x2', total: '10 ฿', status: 'รอตรวจสอบยอด (Pending)', slip: ''}
+                                    ]), 500);
+                                },
+                                processOrder: function(data) {
+                                    setTimeout(() => callback({success: true}), 1000);
+                                },
+                                findOrder: function(email) {
+                                    setTimeout(() => callback({success: true, data: [
+                                        {status: 'กำลังจัดส่ง (Delivering)', items: 'ขนมเลย์ x1', total: '20 ฿', timestamp: new Date().toLocaleString()}
+                                    ]}), 500);
+                                },
+                                updateMenuItem: function(item) {
+                                    setTimeout(() => callback({success: true, message: 'Mock update success'}), 500);
+                                },
+                                deleteMenuItem: function(id) {
+                                    setTimeout(() => callback({success: true}), 500);
+                                },
+                                addMenuItem: function(item) {
+                                    setTimeout(() => callback({success: true}), 500);
+                                },
+                                updateOrderStatus: function(idx, status) {
+                                    setTimeout(() => callback(true), 500);
+                                },
+                                cancelOrder: function(idx) {
+                                    setTimeout(() => callback({success: true, message: 'Mock cancel success'}), 500);
+                                },
+                                deleteOrder: function(idx) {
+                                    setTimeout(() => callback({success: true, message: 'Mock delete success'}), 500);
+                                },
+                                getSmartSuggestions: function(ids) {
+                                    setTimeout(() => callback([
+                                        {id: '4', name: 'หน้ากากอนามัย', category: 'general', price: 5, stock: 200, img: '', desc: 'สีขาว 1 ชิ้น'},
+                                        {id: '3', name: 'น้ำดื่ม', category: 'snack', price: 10, stock: 100, img: '', desc: 'น้ำดื่มขวด 600ml'}
+                                    ]), 300);
+                                }
+                            };
+                        }
+                    }
+                }
+            };
+        }
+
+        let cart = [], globalMenuItems = [], currentUserEmail = "", map, marker, deleteTargetId, cancelTargetRowIndex, deleteOrderTargetIndex;
+
+        function checkUserAndAdmin() {
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(res => {
+                        if (res && res.email) {
+                            currentUserEmail = res.email;
+                            const emailNav = document.getElementById('userEmailNav');
+                            const emailText = document.getElementById('userEmailText');
+                            if (emailNav && emailText) {
+                                emailText.innerText = res.email;
+                                emailNav.classList.remove('d-none');
+                            }
+                            if (res.isAdmin) {
+                                const adminBtn = document.getElementById('adminNavBtn');
+                                if (adminBtn) adminBtn.classList.remove('d-none');
+                            }
+                        }
+                    })
+                    .checkAdmin();
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // AI SMART CART SUGGESTIONS
+        // ═══════════════════════════════════════════════════════
+        function updateAiRecommendation() {
+            if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+            if (cart.length === 0) {
+                hideSuggestionPanel();
+                return;
+            }
+
+            var cartIds = cart.map(function(item) { return item.id; });
+
+            google.script.run
+                .withSuccessHandler(function(suggestions) {
+                    renderSuggestions(suggestions);
+                })
+                .withFailureHandler(function(err) {
+                    console.error('Suggestion error:', err);
+                    hideSuggestionPanel();
+                })
+                .getSmartSuggestions(cartIds, 4);
+        }
+
+        function renderSuggestions(suggestions) {
+            var container = document.getElementById('aiSuggestionContainer');
+            if (!container) return;
+
+            if (!suggestions || suggestions.length === 0) {
+                hideSuggestionPanel();
+                return;
+            }
+
+            var panel = document.getElementById('aiSuggestionPanel');
+            if (panel) panel.classList.remove('d-none');
+
+            var html = '';
+            for (var i = 0; i < suggestions.length; i++) {
+                var item = suggestions[i];
+                var imgHtml = item.img
+                    ? '<img src="' + escapeHtml(item.img) + '" alt="' + escapeHtml(item.name) + '" loading="lazy">'
+                    : '<div class="bg-light d-flex align-items-center justify-content-center h-100"><i class="bi bi-image text-muted" style="font-size:1.5rem;"></i></div>';
+
+                html += [
+                    '<div class="col-6 col-md-3">',
+                        '<div class="card border-0 shadow-sm h-100 suggestion-card">',
+                            '<div class="suggestion-img-wrapper">',
+                                imgHtml,
+                            '</div>',
+                            '<div class="card-body p-2">',
+                                '<h6 class="card-title small fw-bold text-truncate mb-1">' + escapeHtml(item.name) + '</h6>',
+                                '<p class="text-primary fw-bold small mb-2">' + escapeHtml(item.price) + ' ฿</p>',
+                                '<button class="btn btn-sm btn-outline-primary w-100 rounded-pill" onclick="addSuggestionToCart(\'' + item.id + '\')">',
+                                    '<i class="bi bi-cart-plus"></i> เพิ่ม',
+                                '</button>',
+                            '</div>',
+                        '</div>',
+                    '</div>'
+                ].join('');
+            }
+
+            container.innerHTML = html;
+        }
+
+        function hideSuggestionPanel() {
+            var panel = document.getElementById('aiSuggestionPanel');
+            if (panel) panel.classList.add('d-none');
+        }
+
+        function addSuggestionToCart(itemId) {
+            var item = globalMenuItems.find(function(m) { return m.id == itemId; });
+            if (!item || item.stock <= 0) {
+                showToast('สินค้าหมด', 'error');
+                return;
+            }
+            addToCart(itemId);
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // AI VOICE ORDERING — Web Speech API
+        // ═══════════════════════════════════════════════════════
+        var voiceRecognition = null;
+        var isListening = false;
+
+        function initVoiceRecognition() {
+            var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                console.warn('Web Speech API not supported');
+                var btn = document.getElementById('voiceOrderBtn');
+                if (btn) btn.classList.add('d-none');
+                return null;
+            }
+
+            var recognition = new SpeechRecognition();
+            recognition.lang = 'th-TH';
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = function() {
+                isListening = true;
+                updateVoiceUI(true);
+            };
+
+            recognition.onend = function() {
+                isListening = false;
+                updateVoiceUI(false);
+            };
+
+            recognition.onresult = function(event) {
+                var transcript = '';
+                for (var i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                var interimEl = document.getElementById('voiceInterimText');
+                if (interimEl) interimEl.textContent = transcript;
+
+                if (event.results[event.results.length - 1].isFinal) {
+                    processVoiceCommand(transcript.trim());
+                }
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Voice error:', event.error);
+                isListening = false;
+                updateVoiceUI(false);
+                if (event.error === 'not-allowed') {
+                    showToast('กรุณาอนุญาตใช้ไมโครโฟน', 'error');
+                } else if (event.error === 'no-speech') {
+                    showToast('ไม่ได้ยินเสียง กรุณาลองอีกครั้ง', 'error');
+                }
+            };
+
+            return recognition;
+        }
+
+        function toggleVoiceOrder() {
+            if (!voiceRecognition) {
+                voiceRecognition = initVoiceRecognition();
+            }
+            if (!voiceRecognition) {
+                showToast('เบราว์เซอร์ไม่รองรับ Voice Recognition', 'error');
+                return;
+            }
+
+            if (isListening) {
+                voiceRecognition.stop();
+            } else {
+                try {
+                    voiceRecognition.start();
+                } catch (e) {
+                    console.error('Voice start error:', e);
+                }
+            }
+        }
+
+        function updateVoiceUI(listening) {
+            var btn = document.getElementById('voiceOrderBtn');
+            var panel = document.getElementById('voicePanel');
+            var statusEl = document.getElementById('voiceStatusText');
+
+            if (listening) {
+                if (btn) btn.classList.add('listening');
+                if (panel) panel.classList.remove('d-none');
+                if (statusEl) statusEl.textContent = '🎤 กำลังฟัง...';
+            } else {
+                if (btn) btn.classList.remove('listening');
+                if (panel) panel.classList.add('d-none');
+            }
+        }
+
+        function processVoiceCommand(text) {
+            if (!text) return;
+
+            var interimEl = document.getElementById('voiceInterimText');
+            if (interimEl) interimEl.textContent = '';
+
+            // แยกชื่อสินค้าและจำนวนจากข้อความ
+            var parsed = parseVoiceInput(text);
+
+            if (!parsed.items || parsed.items.length === 0) {
+                showToast('ไม่เข้าใจคำสั่ง กรุณาลองอีกครั้ง', 'error');
+                return;
+            }
+
+            var addedCount = 0;
+            var notFound = [];
+
+            for (var i = 0; i < parsed.items.length; i++) {
+                var voiceItem = parsed.items[i];
+                var matchedProduct = findProductByName(voiceItem.name);
+
+                if (matchedProduct && matchedProduct.stock > 0) {
+                    var existingInCart = cart.find(function(c) { return c.id == matchedProduct.id; });
+                    var currentQty = existingInCart ? existingInCart.qty : 0;
+                    var qtyToAdd = voiceItem.qty;
+
+                    if (currentQty + qtyToAdd <= matchedProduct.stock) {
+                        if (existingInCart) {
+                            existingInCart.qty += qtyToAdd;
+                        } else {
+                            cart.push({
+                                id: matchedProduct.id,
+                                name: matchedProduct.name,
+                                category: matchedProduct.category,
+                                price: matchedProduct.price,
+                                stock: matchedProduct.stock,
+                                img: matchedProduct.img,
+                                desc: matchedProduct.desc,
+                                qty: qtyToAdd
+                            });
+                        }
+                        addedCount++;
+                    } else {
+                        notFound.push(voiceItem.name + ' (สต็อกไม่พอ)');
+                    }
+                } else {
+                    notFound.push(voiceItem.name);
+                }
+            }
+
+            if (addedCount > 0) {
+                updateCartUI();
+                updateAiRecommendation();
+                showToast('เพิ่ม ' + addedCount + ' รายการจากเสียง 🎤✅', 'success');
+            }
+
+            if (notFound.length > 0) {
+                showToast('ไม่พบ: ' + notFound.join(', '), 'error');
+            }
+        }
+
+        function parseVoiceInput(text) {
+            var items = [];
+            // รูปแบบ: "ขอ [ชื่อสินค้า] [จำนวน] [หน่วย]"
+            // หรือ: "เพิ่ม [ชื่อ] [จำนวน] ชิ้น/อัน/ขวด/แผง"
+            // หรับหลายสินค้า: "ขอปากกา 2 อัน กับ สมุด 1 เล่ม"
+
+            // แทนคำพูดที่หลากหลายให้เป็น pattern เดียวกัน
+            var normalized = text
+                .replace(/ขอ/g, 'เพิ่ม')
+                .replace(/ซื้อ/g, 'เพิ่ม')
+                .replace(/ใส่ตะกร้า/g, 'เพิ่ม')
+                .replace(/กับ/g, ',')
+                .replace(/และ/g, ',')
+                .replace(/กับอีก/g, ',');
+
+            // แยกแต่ละรายกามด้วย comma
+            var parts = normalized.split(/,| /).filter(function(p) { return p.trim().length > 0; });
+
+            // หา pattern: "เพิ่ม [ชื่อ] [จำนวน] [หน่วย]"
+            var i = 0;
+            while (i < parts.length) {
+                if (parts[i] === 'เพิ่ม' || parts[i] === 'ใส่') {
+                    i++;
+                    if (i >= parts.length) break;
+
+                    var nameParts = [];
+                    var qty = 1;
+
+                    // เก็บชื่อสินค้าจนกว่าจะเจอตัวเลข
+                    while (i < parts.length && !/^\d+$/.test(parts[i])) {
+                        // ข้ามคำหน่วย
+                        if (['ชิ้น', 'อัน', 'ขวด', 'แผง', 'เล่ม', 'ซอง', 'ห่อ', 'กล่อง', 'ดวง'].indexOf(parts[i]) === -1) {
+                            nameParts.push(parts[i]);
+                        }
+                        i++;
+                    }
+
+                    // ถ้าเจอตัวเลข → นั่นคือจำนวน
+                    if (i < parts.length && /^\d+$/.test(parts[i])) {
+                        qty = parseInt(parts[i]);
+                        i++;
+                    }
+
+                    if (nameParts.length > 0) {
+                        items.push({ name: nameParts.join(''), qty: qty });
+                    }
+                } else {
+                    i++;
+                }
+            }
+
+            // ถ้าไม่ match pattern ใหม่ → fallback: ใช้ข้อความทั้งหมดเป็นชื่อสินค้า
+            if (items.length === 0) {
+                var cleanText = text.replace(/^(ขอ|เพิ่ม|ซื้อ|ใส่ตะกร้า)\s*/, '');
+                if (cleanText.length > 0) {
+                    items.push({ name: cleanText, qty: 1 });
+                }
+            }
+
+            return { items: items };
+        }
+
+        function findProductByName(voiceName) {
+            if (!voiceName || !globalMenuItems || globalMenuItems.length === 0) return null;
+
+            var searchTerm = voiceName.toLowerCase().trim();
+
+            // 1. Exact match
+            for (var i = 0; i < globalMenuItems.length; i++) {
+                if (globalMenuItems[i].name.toLowerCase() === searchTerm) {
+                    return globalMenuItems[i];
+                }
+            }
+
+            // 2. Contains match (ชื่อสินค้ามีคำที่พูด)
+            for (var j = 0; j < globalMenuItems.length; j++) {
+                if (globalMenuItems[j].name.toLowerCase().indexOf(searchTerm) !== -1 ||
+                    searchTerm.indexOf(globalMenuItems[j].name.toLowerCase()) !== -1) {
+                    return globalMenuItems[j];
+                }
+            }
+
+            // 3. Fuzzy match: นับจำนวนตัวอักษรที่ตรงกัน
+            var bestMatch = null;
+            var bestScore = 0;
+
+            for (var k = 0; k < globalMenuItems.length; k++) {
+                var productName = globalMenuItems[k].name.toLowerCase();
+                var score = 0;
+                var searchChars = searchTerm.split('');
+                for (var c = 0; c < searchChars.length; c++) {
+                    if (productName.indexOf(searchChars[c]) !== -1) {
+                        score++;
+                    }
+                }
+                var normalizedScore = score / Math.max(searchTerm.length, productName.length);
+                if (normalizedScore > bestScore && normalizedScore > 0.4) {
+                    bestScore = normalizedScore;
+                    bestMatch = globalMenuItems[k];
+                }
+            }
+
+            return bestMatch;
+        }
+
+        function trackMyOrder() {
+            if (!currentUserEmail || typeof google === 'undefined') return;
+            google.script.run
+                .withSuccessHandler(res => {
+                    // Placeholder for tracking UI
+                })
+                .findOrder(currentUserEmail);
+        }
+        
+        function toggleChat() {
+            const chatWidget = document.getElementById('aiChatWidget');
+            if (chatWidget) {
+                chatWidget.classList.toggle('d-none');
+                chatWidget.classList.toggle('d-flex');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            try { loadMenuItemsFromServer(); } catch (e) { console.error(e); }
+            try { checkUserAndAdmin(); } catch (e) { console.error(e); }
+            try { initScrollReveal(); } catch (e) { console.error(e); }
+            try { initNavbarScroll(); } catch (e) { console.error(e); }
+        });
+
+        // ═══════════════════════════════════════════════════════
+        // SCROLL REVEAL — IntersectionObserver
+        // ═══════════════════════════════════════════════════════
+        function initScrollReveal() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, {
+                threshold: 0.05,
+                rootMargin: '0px 0px -20px 0px'
+            });
+
+            document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale').forEach(el => observer.observe(el));
+
+            // Fallback: reveal elements already in viewport on page load
+            setTimeout(() => {
+                document.querySelectorAll('.reveal:not(.is-visible), .reveal-left:not(.is-visible), .reveal-right:not(.is-visible), .reveal-scale:not(.is-visible)').forEach(el => {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.top < window.innerHeight + 100 && rect.bottom > -100) {
+                        el.classList.add('is-visible');
+                    }
+                });
+            }, 150);
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // NAVBAR — Scrolled state
+        // ═══════════════════════════════════════════════════════
+        function initNavbarScroll() {
+            const navbar = document.querySelector('.glass-navbar');
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 40) {
+                    navbar.classList.add('scrolled');
+                } else {
+                    navbar.classList.remove('scrolled');
+                }
+            }, { passive: true });
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // UTILITY FUNCTIONS
+        // ═══════════════════════════════════════════════════════
+        function escapeHtml(text) {
+            if (!text) return text;
+            return text.toString()
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+        function hideLoading() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+
+        function showToast(msg, type = 'success') {
+            const el = document.getElementById('statusToast');
+            document.getElementById('toastMessage').innerHTML =
+                `<i class="bi ${type === 'success' ? 'bi-check-circle' : 'bi-exclamation-triangle'} me-2"></i> ${msg}`;
+            el.className = `toast align-items-center border-0 text-white shadow-lg ${type === 'success' ? 'bg-success' : 'bg-danger'}`;
+            new bootstrap.Toast(el, { delay: 3500 }).show();
+        }
+
+        function navigateTo(pId) {
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(pId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (pId === 'location') {
+                updateSummary();
+                setTimeout(() => {
+                    initMap();
+                    if (map) map.invalidateSize();
+                }, 200);
+            }
+            if (pId === 'track') {
+                const displayEl = document.getElementById('trackEmailDisplay');
+                if (displayEl) displayEl.innerText = currentUserEmail || "Guest";
+                if (currentUserEmail) trackMyOrder();
+            }
+        }
+
+        function resetApp() {
+            document.getElementById('deliveryForm').reset();
+            cart = [];
+            updateCartUI();
+            navigateTo('home');
+            if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // MAP
+        // ═══════════════════════════════════════════════════════
+        function initMap() {
+            if (map) return;
+            map = L.map('map').setView([15.2132, 102.4936], 15);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19
+            }).addTo(map);
+            map.on('click', e => updateMarker(e.latlng));
+        }
+
+        function updateMarker(latlng) {
+            if (marker) {
+                marker.setLatLng(latlng);
+            } else {
+                marker = L.marker(latlng, { draggable: true }).addTo(map);
+                marker.on('dragend', e => updateAddressText(marker.getLatLng()));
+            }
+            map.panTo(latlng);
+            updateAddressText(latlng);
+        }
+
+        function updateAddressText(latlng) {
+            const el = document.getElementById('inputAddress');
+            const txt = `พิกัด: ${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}\n`;
+            el.value = el.value.includes("พิกัด:") ? el.value.replace(/พิกัด: .*\n/, txt) : txt + el.value;
+        }
+
+        function getLocation() {
+            showLoading();
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    hideLoading();
+                    updateMarker({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+                    showToast("ระบุตำแหน่งสำเร็จ 📍");
+                }, err => {
+                    hideLoading();
+                    showToast("GPS Error: ไม่สามารถเข้าถึงตำแหน่งได้", "error");
+                });
+            } else {
+                hideLoading();
+                showToast("บราวเซอร์ของคุณไม่รองรับ GPS", "error");
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // MENU SYSTEM
+        // ═══════════════════════════════════════════════════════
+        function loadMenuItemsFromServer() {
+            if (typeof google === 'undefined') return;
+            google.script.run
+                .withSuccessHandler(items => {
+                    globalMenuItems = items;
+                    renderMenu(items);
+                    updateAiRecommendation();
+                })
+                .getMenuItems();
+        }
+
+        function renderMenu(items) {
+            const container = document.getElementById('menuContainer');
+            if (items.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center text-muted py-5"><h4>ไม่มีสินค้าในขณะนี้</h4></div>';
+                return;
+            }
+            container.innerHTML = items.map(item => {
+                const noStock = item.stock <= 0;
+                return `
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="food-card h-100 d-flex flex-column">
+                        <div class="food-img-wrapper position-relative">
+                            ${item.img
+                                ? `<img src="${item.img}" alt="${escapeHtml(item.name)}" loading="lazy" style="${noStock ? 'filter:grayscale(100%); opacity:0.6' : ''}">`
+                                : '<div class="bg-secondary h-100 w-100 d-flex align-items-center justify-content-center text-white"><i class="bi bi-image" style="font-size:2rem;"></i></div>'}
+                            ${noStock
+                                ? '<span class="badge bg-danger position-absolute top-0 end-0 m-2 shadow">สินค้าหมด</span>'
+                                : `<span class="badge bg-success position-absolute top-0 end-0 m-2 shadow">เหลือ ${escapeHtml(item.stock)}</span>`}
+                        </div>
+                        <div class="card-body p-3 d-flex flex-column">
+                            <h6 class="fw-bold mb-1 text-truncate">${escapeHtml(item.name)}</h6>
+                            <small class="text-muted mb-2 flex-grow-1">${escapeHtml(item.desc || '-')}</small>
+                            <div class="mt-2">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-primary fw-bold">${escapeHtml(item.price)} บาท</span>
+                                </div>
+                                <div class="input-group input-group-sm mb-2 ${noStock ? 'd-none' : ''}">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="adjQty('${item.id}', -1)">−</button>
+                                    <input type="number" id="qty-${item.id}" class="form-control text-center" value="1" min="1" max="${item.stock}" onchange="validateQty('${item.id}', this.value)">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="adjQty('${item.id}', 1)">+</button>
+                                </div>
+                                <button class="btn btn-sm ${noStock ? 'btn-secondary disabled' : 'btn-primary'} w-100 rounded-pill fw-bold" type="button" onclick="addToCart('${item.id}')">
+                                    <i class="bi bi-cart-plus"></i> ใส่ตะกร้า
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function adjQty(id, delta) {
+            const el = document.getElementById(`qty-${id}`);
+            let val = (parseInt(el.value) || 1) + delta;
+            validateQty(id, val);
+        }
+
+        function validateQty(id, val) {
+            const el = document.getElementById(`qty-${id}`);
+            let max = parseInt(el.getAttribute('max')) || 100;
+            let v = parseInt(val);
+            if (isNaN(v) || v < 1) v = 1;
+            if (v > max) v = max;
+            el.value = v;
+        }
+
+        function filterMenu(cat) { searchMenu(cat); }
+
+        function searchMenu(catOverride) {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            const activeBtn = document.querySelector('.category-btn.active');
+            const cat = catOverride || (activeBtn ? activeBtn.getAttribute('onclick').match(/'([^']+)'/)[1] : 'all');
+            if (catOverride) {
+                document.querySelectorAll('.scrolling-wrapper button').forEach(b => b.classList.remove('active'));
+                event.target.classList.add('active');
+            }
+            const filtered = globalMenuItems.filter(i => {
+                const matchCat = cat === 'all' || i.category === cat;
+                const matchSearch = i.name.toLowerCase().includes(term) || (i.desc && i.desc.toLowerCase().includes(term));
+                return matchCat && matchSearch;
+            });
+            renderMenu(filtered);
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // CART SYSTEM
+        // ═══════════════════════════════════════════════════════
+        function addToCart(id) {
+            const item = globalMenuItems.find(i => i.id == id);
+            if (!item || item.stock <= 0) return;
+            const qtyToAdd = parseInt(document.getElementById(`qty-${id}`).value) || 1;
+            const existingItem = cart.find(c => c.id == id);
+            if ((existingItem ? existingItem.qty + qtyToAdd : qtyToAdd) > item.stock) {
+                showToast("สินค้าในสต็อกไม่เพียงพอ", "error");
+                return;
+            }
+            existingItem ? existingItem.qty += qtyToAdd : cart.push({ ...item, qty: qtyToAdd });
+
+            showToast(`เพิ่ม ${escapeHtml(item.name)} (${qtyToAdd} ชิ้น) เรียบร้อย`);
+
+            updateCartUI();
+            updateAiRecommendation();
+            document.getElementById(`qty-${id}`).value = 1;
+        }
+
+        function updateCartUI() {
+            const totalCount = cart.reduce((s, i) => s + i.qty, 0);
+            document.getElementById('cartCount').innerText = totalCount;
+            const btn = document.getElementById('cartBtn');
+            totalCount > 0 ? btn.classList.remove('d-none') : btn.classList.add('d-none');
+        }
+
+        function updateSummary() {
+            const list = document.getElementById('summaryList');
+            if (cart.length === 0) {
+                list.innerHTML = '<li class="text-center py-4 text-muted">ยังไม่มีสินค้าในตะกร้า</li>';
+                document.getElementById('summaryTotal').innerText = '0 ฿';
+                return;
+            }
+            let total = 0;
+            list.innerHTML = cart.map((item, idx) => {
+                total += item.price * item.qty;
+                return `
+                <li class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                    <div>
+                        <div class="fw-bold text-dark">${escapeHtml(item.name)}</div>
+                        <small class="text-muted">${escapeHtml(item.price)} บาท × ${escapeHtml(item.qty)} ชิ้น</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="fw-bold text-primary">${escapeHtml(item.price * item.qty)} ฿</span>
+                        <button class="btn btn-sm btn-outline-danger border-0 rounded-circle" onclick="removeFromCart(${idx})" title="ลบรายการ">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </li>`;
+            }).join('');
+            document.getElementById('summaryTotal').innerText = total + " ฿";
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+            updateSummary();
+            updateAiRecommendation();
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // ORDER SUBMISSION
+        // ═══════════════════════════════════════════════════════
+        function handleOrderSubmit(e) {
+            e.preventDefault();
+            if (cart.length === 0) return showToast("กรุณาเลือกสินค้าก่อน", "error");
+            if (!currentUserEmail) return showToast("ไม่พบข้อมูลผู้ใช้ (กรุณาล็อกอิน)", "error");
+            const formData = new FormData();
+            showLoading();
+            google.script.run
+                .withSuccessHandler(() => {
+                    hideLoading();
+                    navigateTo('confirmation');
+                    cart = [];
+                    updateCartUI();
+                })
+                .withFailureHandler(() => {
+                    hideLoading();
+                    showToast("เกิดข้อผิดพลาด กรุณาลองใหม่", "error");
+                })
+                .processOrder(formData);
+        }
+
+        </script>

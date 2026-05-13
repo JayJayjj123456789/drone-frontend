@@ -1,0 +1,750 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JTC Smartpilot x Drone Delivery โรงเรียนพิมายวิทยา</title>
+
+    <!-- 1. IMPORT LIBRARIES -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+    <!-- 2. CUSTOM CSS -->
+    <?!= include('Styles'); ?>
+</head>
+
+<body>
+
+    <!-- NAV -->
+    <nav class="navbar navbar-expand-lg navbar-dark glass-navbar sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="#" onclick="navigateTo('home')">
+                <i class="bi bi-airplane-engines-fill me-2 fs-3"></i>
+                <div class="d-flex flex-column">
+                    <span class="fs-5" style="line-height: 1.1;">JTC Smartpilot</span>
+                    <span class="fw-light text-white-50"
+                        style="font-size: 0.7rem; letter-spacing: 0.02em;">สหกรณ์โรงเรียนพิมายวิทยา</span>
+                </div>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center gap-1">
+                    <li class="nav-item">
+                        <a class="nav-link px-3" href="#" onclick="navigateTo('home')">หน้าแรก</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-3" href="#" onclick="navigateTo('menu')">สินค้าสหกรณ์</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-3" href="#" onclick="navigateTo('track')">ติดตามพัสดุ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-3" href="#" onclick="navigateTo('about')">ผู้จัดทำ</a>
+                    </li>
+                    <li class="nav-item ms-lg-2">
+                        <span id="userEmailNav"
+                            class="badge bg-white text-primary rounded-pill d-none px-3 py-2 shadow-sm">
+                            <i class="bi bi-person-fill me-1"></i>
+                            <span id="userEmailText">...</span>
+                        </span>
+                    </li>
+                    <li class="nav-item d-none" id="adminNavBtn">
+                        <a class="btn btn-outline-light btn-sm rounded-pill px-3 ms-2" href="#"
+                            onclick="checkAdminPermission()">Admin</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main style="position: relative; z-index: 1;">
+        <!-- 1. HOME -->
+        <section id="home" class="page-section active">
+            <!-- Hero Split Layout -->
+            <div class="hero-split-container">
+                <div class="hero-text-content">
+                    <div class="badge-tech mb-4">🚀 JTC Smartpilot AI Powered</div>
+                    <h1 class="fw-bold mb-4 text-white reveal" style="line-height: var(--leading-tight);">
+                        ส่งของดั่งใจนึก<br>ด้วย <span class="text-gradient">โดรน AI อัจฉริยะ</span>
+                    </h1>
+                    <p class="lead mb-5 reveal"
+                        style="max-width: 550px; font-weight: 300; font-size: var(--text-lg); color: #e2e8f0; line-height: var(--leading-relaxed);">
+                        มิติใหม่แห่งการสั่งซื้อสินค้าสหกรณ์โรงเรียนพิมายวิทยา ผ่านระบบผู้ช่วยอัจฉริยะ AI
+                        และโดรนขนส่งที่รวดเร็ว แม่นยำ ทันใจ ไม่ต้องต่อคิว
+                    </p>
+                    <div class="d-flex gap-3 reveal">
+                        <button class="btn btn-primary btn-lg fw-bold px-5 py-3 shadow-lg" onclick="navigateTo('menu')">
+                            <i class="bi bi-cart-fill me-2"></i> สั่งสินค้าเลย
+                        </button>
+                        <button class="btn btn-outline-light btn-lg fw-bold px-4 py-3 glass-panel"
+                            onclick="navigateTo('track')" style="background: rgba(255,255,255,0.08);">
+                            <i class="bi bi-radar"></i> เรดาร์โดรน
+                        </button>
+                    </div>
+                </div>
+                <div class="hero-visual-content reveal">
+                    <div class="drone-3d-wrapper">
+                        <img src="drone.png" alt="JTC Drone Delivery" class="drone-img-animate" width="300"
+                            height="auto" loading="eager">
+                        <div class="glow-ring"></div>
+                        <div class="glow-ring-2"></div>
+                        <div class="floating-particle particle-1"></div>
+                        <div class="floating-particle particle-2"></div>
+                        <div class="floating-particle particle-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How It Works (Bento Box Layout) -->
+            <div class="container py-5 mt-4 mb-5">
+                <div class="text-center mb-5 reveal">
+                    <span class="badge-tech mb-2">FEATURES</span>
+                    <h2 class="fw-bold" style="font-size: var(--text-3xl);">
+                        <span class="text-gradient">กระบวนการทำงานอัจฉริยะ</span>
+                    </h2>
+                </div>
+
+                <div class="bento-grid stagger-children">
+                    <!-- Bento Item 1: AI Chat -->
+                    <div class="bento-item bento-tall p-5 text-center reveal">
+                        <div class="icon-wrapper mb-4 mx-auto bg-primary text-white"
+                            style="width: 84px; height: 84px; border-radius: 20px;">
+                            <i class="bi bi-robot" style="font-size: 2.4rem;"></i>
+                        </div>
+                        <h3 class="fw-bold mb-3">1. AI รับคำสั่งซื้อ</h3>
+                        <p class="text-muted" style="font-size: var(--text-base); line-height: var(--leading-relaxed);">
+                            เพียงสั่งด้วยเสียงผ่านไมโครโฟน หรือพิมพ์แชทถามสต็อก ระบบ AI
+                            จะวิเคราะห์ภาษาและหยิบของใส่ตะกร้าให้คุณทันที
+                        </p>
+                    </div>
+
+                    <!-- Bento Item 2: OCR -->
+                    <div class="bento-item p-4 d-flex flex-column justify-content-between reveal">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h4 class="fw-bold w-75">2. ระบบตาทิพย์ OCR</h4>
+                            <div class="icon-wrapper bg-secondary text-white"
+                                style="width: 52px; height: 52px; border-radius: 14px;">
+                                <i class="bi bi-upc-scan fs-5"></i>
+                            </div>
+                        </div>
+                        <p class="text-muted mb-0" style="line-height: var(--leading-relaxed);">
+                            AI ตรวจสอบสลิปการโอนเงินอัตโนมัติ หาตัวเลขยอดเงินในเสี้ยววินาที ไม่ต้องรอแอดมินกดอนุมัติ
+                        </p>
+                    </div>
+
+                    <!-- Bento Item 3: GPS -->
+                    <div class="bento-item p-4 d-flex flex-column justify-content-between reveal"
+                        style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(59, 130, 246, 0.08));">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h4 class="fw-bold w-75">3. พิกัด GPS แม่นยำ</h4>
+                            <div class="icon-wrapper bg-accent text-white"
+                                style="width: 52px; height: 52px; border-radius: 14px;">
+                                <i class="bi bi-geo-alt fs-5"></i>
+                            </div>
+                        </div>
+                        <p class="text-muted mb-0" style="line-height: var(--leading-relaxed);">
+                            ระบบแผนที่ Leaflet.js ล็อคเป้าหมายด้วยดาวเทียม บอกจุดส่งของในโรงเรียนได้อย่างไร้ข้อผิดพลาด
+                        </p>
+                    </div>
+
+                    <!-- Bento Item 4: Delivery -->
+                    <div class="bento-item bento-wide p-4 p-lg-5 d-flex align-items-center gap-4 flex-wrap flex-md-nowrap reveal"
+                        style="background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid var(--glass-border);">
+                        <div class="icon-wrapper flex-shrink-0 text-dark"
+                            style="width: 90px; height: 90px; background: linear-gradient(135deg, #06b6d4, #3b82f6); border-radius: 20px;">
+                            <i class="bi bi-send-fill" style="font-size: 2.2rem; color: white;"></i>
+                        </div>
+                        <div>
+                            <h3 class="fw-bold mb-2 text-white">4. โดรนทะยานฟ้า (Real-time ETA)</h3>
+                            <p class="mb-0"
+                                style="font-weight: 300; color: #f1f5f9; line-height: var(--leading-relaxed);">
+                                เมื่ออนุมัติ Drone JTC จะบินส่งของถึงมือคุณ พร้อมระบบ AI ประเมินเวลาถึงที่หมาย
+                                (Countdown) ให้คุณติดตามพัสดุได้แบบวินาทีต่อวินาที
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. MENU -->
+        <section id="menu" class="page-section">
+            <div class="container py-5">
+                <div class="text-center mb-5">
+                    <h2 class="fw-bold mb-2 reveal">สินค้าสหกรณ์</h2>
+                    <p class="text-muted reveal" style="font-size: var(--text-base);">เลือกช้อปสินค้าที่ต้องการได้เลย
+                    </p>
+                </div>
+                <!-- AI Recommendation -->
+                <div id="aiRecommendation" class="mb-4 d-none reveal">
+                    <h5 class="fw-bold text-primary mb-3">
+                        <i class="bi bi-stars text-warning"></i> AI แนะนำสำหรับคุณเวลานี้
+                    </h5>
+                    <div class="d-flex gap-3 overflow-auto pb-2 scrolling-wrapper" id="aiRecommendContainer"></div>
+                </div>
+
+                <div class="row justify-content-center mb-4">
+                    <div class="col-md-6">
+                        <div class="input-group shadow-sm rounded-pill overflow-hidden reveal">
+                            <span class="input-group-text bg-white border-0 ps-3">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+                            <input type="text" id="searchInput" class="form-control border-0"
+                                placeholder="ค้นหาสินค้า..." onkeyup="searchMenu()">
+                            <button id="voiceBtn" class="btn btn-outline-primary border-0" onclick="startVoiceSearch()"
+                                title="สั่งด้วยเสียง">
+                                <i class="bi bi-mic-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="scrolling-wrapper d-flex justify-content-center gap-2 mb-5 overflow-auto pb-2">
+                    <button class="btn btn-outline-primary category-btn active rounded-pill px-4"
+                        onclick="filterMenu('all')">ทั้งหมด</button>
+                    <button class="btn btn-outline-primary category-btn rounded-pill px-4"
+                        onclick="filterMenu('stationary')">✏️ เครื่องเขียน</button>
+                    <button class="btn btn-outline-primary category-btn rounded-pill px-4"
+                        onclick="filterMenu('uniform')">👕 เครื่องแต่งกาย</button>
+                    <button class="btn btn-outline-primary category-btn rounded-pill px-4"
+                        onclick="filterMenu('snack')">🧃 ขนม/น้ำ</button>
+                    <button class="btn btn-outline-primary category-btn rounded-pill px-4"
+                        onclick="filterMenu('general')">🧴 ของใช้ทั่วไป</button>
+                </div>
+
+                <!-- Skeleton Loading (แสดงก่อนโหลดข้อมูล) -->
+                <div class="row g-4" id="menuContainer">
+                    <div class="col-12 text-center py-5">
+                        <div class="spinner-border text-primary" role="status" style="width: 2.5rem; height: 2.5rem;">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-3 text-muted">กำลังโหลดสินค้า...</p>
+                    </div>
+                </div>
+                <div style="height: 100px;"></div>
+            </div>
+        </section>
+
+        <!-- 3. LOCATION & CHECKOUT -->
+        <section id="location" class="page-section">
+            <div class="container py-5">
+                <div class="row justify-content-center">
+                    <div class="col-md-8 col-lg-7">
+                        <div class="card shadow border-0 rounded-4 overflow-hidden">
+                            <div class="card-header bg-white border-0 pt-4 px-4 text-center">
+                                <h3 class="fw-bold text-primary">📦 ยืนยันคำสั่งซื้อ & ชำระเงิน</h3>
+                            </div>
+                            <div class="card-body px-4 pb-5">
+                                <div class="bg-light p-4 rounded-4 mb-4 border">
+                                    <h6 class="fw-bold mb-3 text-secondary">
+                                        <i class="bi bi-basket3-fill me-2"></i>รายการในตะกร้า
+                                    </h6>
+                                    <ul id="summaryList" class="list-unstyled small text-muted mb-3 ps-2"></ul>
+                                    <div class="d-flex justify-content-between fw-bold text-dark border-top pt-3 mt-2">
+                                        <span class="h5 mb-0">ยอดรวมสุทธิ</span>
+                                        <span class="h4 text-primary mb-0" id="summaryTotal">0 ฿</span>
+                                    </div>
+                                </div>
+                                <!-- AI Smart Suggestions -->
+                                <div id="aiSuggestionPanel" class="d-none mb-4">
+                                    <div class="ai-suggestion-box p-3 rounded-4">
+                                        <h6 class="fw-bold mb-3">
+                                            <i class="bi bi-stars text-warning me-2"></i>🤖 AI แนะนำสำหรับคุณ
+                                        </h6>
+                                        <div id="aiSuggestionContainer" class="row g-2"></div>
+                                    </div>
+                                </div>
+
+                                <form onsubmit="handleOrderSubmit(event)" id="deliveryForm">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6 mb-3 mb-md-0">
+                                            <label class="form-label fw-bold small">ชื่อผู้รับ</label>
+                                            <input type="text" class="form-control rounded-pill px-3" id="inputName"
+                                                required placeholder="ชื่อ-สกุล">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold small">เบอร์โทรศัพท์ติดต่อ</label>
+                                            <input type="tel" class="form-control rounded-pill px-3" id="inputPhone"
+                                                required placeholder="0xx-xxx-xxxx" pattern="[0-9]{10}">
+                                        </div>
+                                    </div>
+                                    <input type="hidden" id="inputEmailHidden">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small">จุดส่งของ (ภายในโรงเรียน)</label>
+                                        <div id="map" class="mb-2 border shadow-sm"></div>
+                                        <button type="button" class="btn btn-outline-primary w-100 rounded-pill btn-sm"
+                                            onclick="getLocation()">
+                                            <i class="bi bi-crosshair"></i> ใช้ตำแหน่งปัจจุบันของฉัน
+                                        </button>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold small">รายละเอียดเพิ่มเติม</label>
+                                        <textarea class="form-control rounded-4 px-3 py-2" id="inputAddress" rows="2"
+                                            required placeholder="เช่น หน้าเสาธง, ตึก 4"></textarea>
+                                    </div>
+                                    <hr class="my-4">
+                                    <div class="mb-4">
+                                        <h5 class="fw-bold text-primary mb-3"><i class="bi bi-wallet2"></i> ชำระเงิน
+                                        </h5>
+                                        <div class="qr-container">
+                                            <div class="mb-3">
+                                                <i class="bi bi-qr-code-scan"
+                                                    style="font-size: 2.5rem; color: var(--primary);"></i>
+                                            </div>
+                                            <h6 class="fw-bold">ธนาคารกรุงไทย (PromptPay)</h6>
+                                            <p class="mb-1 text-muted small">ชื่อบัญชี: สหกรณ์โรงเรียนพิมายวิทยา</p>
+                                            <h4 class="text-primary font-monospace" style="letter-spacing: 2px;">
+                                                012-3-45678-9</h4>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold small">
+                                                แนบหลักฐานการโอนเงิน (สลิป)
+                                                <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="file" class="form-control" id="slipImage" accept="image/*"
+                                                onchange="verifySlipOCR(this)" required>
+                                            <div id="ocrResult" class="mt-2 small d-none p-2 rounded-3"></div>
+                                            <input type="hidden" id="slipVerified" value="false">
+                                        </div>
+                                    </div>
+                                    <div class="mb-4 d-flex justify-content-center">
+                                        <div class="g-recaptcha"
+                                            data-sitekey="6LfrHlUsAAAAACPpBAEVjjygw3F87ObyFmULp0le"></div>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <button type="submit"
+                                            class="btn btn-primary btn-lg rounded-pill fw-bold shadow-sm">
+                                            แจ้งชำระเงินและสั่งซื้อ
+                                        </button>
+                                        <button type="button" class="btn btn-link text-muted text-decoration-none"
+                                            onclick="navigateTo('menu')">
+                                            กลับไปเลือกสินค้าเพิ่มเติม
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. TRACKING -->
+        <section id="track" class="page-section">
+            <div class="container py-5">
+                <div class="row justify-content-center">
+                    <div class="col-md-8 text-center">
+                        <h2 class="fw-bold mb-4 reveal">สถานะการจัดส่ง</h2>
+                        <div class="mb-5 reveal">
+                            <div class="bg-white text-dark shadow-sm border p-4 rounded-4 d-inline-block">
+                                <i class="bi bi-person-circle text-primary fs-4 me-2"></i> กำลังติดตาม:
+                                <span id="trackEmailDisplay" class="fw-bold text-primary fs-5">...</span>
+                                <input type="hidden" id="trackEmail">
+                            </div>
+                            <div class="mt-3">
+                                <button class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                    onclick="trackMyOrder()">
+                                    <i class="bi bi-arrow-clockwise"></i> อัปเดต
+                                </button>
+                            </div>
+                        </div>
+                        <div id="trackResult" class="d-none text-start"></div>
+                        <div id="trackNotFound" class="d-none">
+                            <div class="alert alert-light border shadow-sm rounded-4 py-5 text-center">
+                                <i class="bi bi-inbox text-muted" style="font-size: 3.5rem;"></i>
+                                <h5 class="fw-bold text-muted mt-3">ไม่พบรายการสั่งซื้อ</h5>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. ABOUT -->
+        <section id="about" class="page-section">
+            <div class="container text-center">
+                <h2 class="fw-bold mb-2 reveal border-bottom pb-3 d-inline-block"
+                    style="border-color: var(--glass-border) !important;">
+                    คณะผู้จัดทำโครงงาน
+                </h2>
+                <div class="row g-4 justify-content-center stagger-children">
+                    <div class="col-md-4 reveal">
+                        <div class="team-card">
+                            <div class="team-avatar"><i class="bi bi-cpu"></i></div>
+                            <h4 class="fw-bold mb-1">ชิษณุพงศ์ คำเพชรดี</h4>
+                            <p class="text-primary fw-bold mb-3">วิศวกรรมโดรน</p>
+                            <p class="text-muted small">"เทคโนโลยีคือปีกที่พาเราบินสู่อนาคต"</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 reveal">
+                        <div class="team-card">
+                            <div class="team-avatar"><i class="bi bi-joystick"></i></div>
+                            <h4 class="fw-bold mb-1">กฤติกุล เกษมสุข</h4>
+                            <p class="text-primary fw-bold mb-3">ระบบควบคุมการบิน</p>
+                            <p class="text-muted small">"ความแม่นยำคือกุญแจสู่ความสำเร็จ"</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 reveal">
+                        <div class="team-card">
+                            <div class="team-avatar"><i class="bi bi-code-slash"></i></div>
+                            <h4 class="fw-bold mb-1">ภูรินท์ จิตรหาญ</h4>
+                            <p class="text-primary fw-bold mb-3">โปรแกรมเมอร์และเว็บไซต์</p>
+                            <p class="text-muted small">"เปลี่ยนไอเดียให้เป็นความจริงด้วยโค้ด"</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center mt-5 reveal">
+                    <p class="text-muted small">© 2024 JTC Smartpilot Project. Phimai Witthaya School.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. ADMIN -->
+        <section id="admin" class="page-section">
+            <div class="container py-5">
+                <div id="adminChecking" class="text-center mt-5 pt-5">
+                    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <h4 class="mt-3 text-secondary">ตรวจสอบสิทธิ์...</h4>
+                </div>
+                <div id="adminDenied" class="text-center mt-5 pt-5 d-none">
+                    <i class="bi bi-shield-lock-fill text-danger" style="font-size: 4rem;"></i>
+                    <h3 class="text-danger mt-3 fw-bold">เข้าถึงไม่ได้</h3>
+                    <button class="btn btn-secondary mt-3 rounded-pill px-4" onclick="navigateTo('home')">กลับ</button>
+                </div>
+                <div id="adminPanel" class="d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h3 class="fw-bold">
+                            <i class="bi bi-speedometer2 text-primary me-2"></i>หลังบ้านสหกรณ์
+                        </h3>
+                        <div>
+                            <button class="btn btn-success btn-sm rounded-pill px-3" data-bs-toggle="modal"
+                                data-bs-target="#addMenuModal">
+                                <i class="bi bi-plus-lg"></i> เพิ่มสินค้า
+                            </button>
+                            <button class="btn btn-dark btn-sm rounded-pill px-3" onclick="loadAdminData()">
+                                <i class="bi bi-arrow-clockwise"></i> รีเฟรช
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card shadow-sm border-0 mb-5 rounded-4 overflow-hidden">
+                        <div class="card-header bg-white py-3 border-bottom">
+                            <h5 class="fw-bold mb-0 text-primary">รายการสั่งซื้อ</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="ps-4">เวลา</th>
+                                        <th>ลูกค้า</th>
+                                        <th>รายการ</th>
+                                        <th>ยอด</th>
+                                        <th>สถานะ</th>
+                                        <th>สลิป</th>
+                                        <th>จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+                        <div class="card-header bg-white py-3 border-bottom">
+                            <h5 class="fw-bold mb-0 text-success">คลังสินค้า</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="ps-4">รูป</th>
+                                        <th>ชื่อ</th>
+                                        <th>ราคา</th>
+                                        <th>สต็อก</th>
+                                        <th>จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminMenuTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. CONFIRM -->
+        <section id="confirmation" class="page-section text-center py-5">
+            <div class="container min-vh-100 d-flex flex-column justify-content-center align-items-center">
+                <div class="mb-4 text-success">
+                    <i class="bi bi-check-circle-fill" style="font-size: 6rem;"></i>
+                </div>
+                <h1 class="fw-bold mb-3" style="font-size: var(--text-4xl);">สั่งซื้อสำเร็จ!</h1>
+                <p class="text-muted mb-5" style="font-size: var(--text-lg); line-height: var(--leading-relaxed);">
+                    รอแอดมินตรวจสอบยอดเงินสักครู่<br>
+                    รหัสออเดอร์: <span id="orderId" class="fw-bold text-primary font-monospace">...</span>
+                </p>
+                <div class="d-flex gap-3">
+                    <button class="btn btn-outline-primary rounded-pill px-4 py-2"
+                        onclick="navigateTo('track')">ติดตามสถานะ</button>
+                    <button class="btn btn-primary rounded-pill px-4 py-2" onclick="resetApp()">กลับหน้าหลัก</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p class="mb-1 fw-bold">JTC Smartpilot</p>
+            <p class="small mb-0">โรงเรียนพิมายวิทยา</p>
+        </div>
+    </footer>
+
+    <!-- ═══════════════════════════════════════════════════════
+         MODALS
+         ═══════════════════════════════════════════════════════ -->
+
+    <!-- Slip Preview Modal -->
+    <div class="modal fade" id="slipModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold">หลักฐานการโอน</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center p-0">
+                    <img id="slipImagePreview" src="" class="img-fluid" alt="Slip preview" style="max-height: 500px;">
+                </div>
+                <div class="modal-footer border-0 justify-content-center">
+                    <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">ปิด</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Order Modal -->
+    <div class="modal fade" id="deleteOrderModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-body text-center p-4">
+                    <h4 class="fw-bold text-danger mb-3">ลบรายการถาวร?</h4>
+                    <p class="text-muted mb-4">การลบนี้จะลบข้อมูลออกจากตารางทันที (ไม่มีการคืนสต็อก)</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button class="btn btn-danger rounded-pill px-4"
+                            onclick="confirmDeleteOrderAction()">ลบเลย</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Menu Modal -->
+    <div class="modal fade" id="addMenuModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">เพิ่มสินค้า</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form onsubmit="submitNewMenu(event)">
+                        <div class="mb-3">
+                            <label class="form-label">ชื่อสินค้า</label>
+                            <input type="text" id="newMenuName" class="form-control" required>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label class="form-label">ราคา</label>
+                                <input type="number" id="newMenuPrice" class="form-control" required min="1">
+                            </div>
+                            <div class="col">
+                                <label class="form-label">สต็อก</label>
+                                <input type="number" id="newMenuStock" class="form-control" value="50">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">หมวด</label>
+                            <select id="newMenuCat" class="form-select">
+                                <option value="stationary">เครื่องเขียน</option>
+                                <option value="snack">ขนม/น้ำ</option>
+                                <option value="general">ของใช้ทั่วไป</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">รูป</label>
+                            <input type="file" id="newMenuImgFile" class="form-control" accept="image/*" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">รายละเอียด</label>
+                            <input type="text" id="newMenuDesc" class="form-control">
+                        </div>
+                        <button class="btn btn-primary w-100 mt-2">บันทึก</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Menu Modal -->
+    <div class="modal fade" id="editMenuModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">แก้ไขสินค้า</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form onsubmit="submitEditMenu(event)">
+                        <input type="hidden" id="editMenuId">
+                        <div class="mb-3">
+                            <label class="form-label">ชื่อสินค้า</label>
+                            <input type="text" id="editMenuName" class="form-control" required>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label class="form-label">ราคา</label>
+                                <input type="number" id="editMenuPrice" class="form-control" required min="1">
+                            </div>
+                            <div class="col">
+                                <label class="form-label">สต็อก</label>
+                                <input type="number" id="editMenuStock" class="form-control">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">หมวด</label>
+                            <select id="editMenuCat" class="form-select">
+                                <option value="stationary">เครื่องเขียน</option>
+                                <option value="snack">ขนม/น้ำ</option>
+                                <option value="general">ของใช้ทั่วไป</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">รูป (ไม่เลือก = ใช้รูปเดิม)</label>
+                            <input type="file" id="editMenuImgFile" class="form-control" accept="image/*">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">รายละเอียด</label>
+                            <input type="text" id="editMenuDesc" class="form-control">
+                        </div>
+                        <button class="btn btn-warning w-100 mt-2 text-dark fw-bold">บันทึกการแก้ไข</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="modal fade" id="deleteConfirmModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-body text-center p-4">
+                    <h4 class="fw-bold text-danger mb-3">ยืนยันลบ?</h4>
+                    <p id="deleteItemName" class="fw-bold mb-4"></p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button class="btn btn-danger rounded-pill px-4" onclick="confirmDeleteAction()">ลบเลย</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancel Order Modal -->
+    <div class="modal fade" id="cancelOrderModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-body text-center p-4">
+                    <h4 class="fw-bold text-warning mb-3">ยกเลิกออเดอร์?</h4>
+                    <p class="text-muted mb-4">คืนสต็อกและแจ้งคืนเงิน</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">ไม่</button>
+                        <button class="btn btn-warning rounded-pill px-4"
+                            onclick="confirmCancelOrderAction()">ยืนยัน</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay">
+        <div class="spinner-grow text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h5 class="fw-bold text-secondary">กำลังดำเนินการ...</h5>
+    </div>
+
+    <!-- Cart Float Button -->
+    <button id="cartBtn" class="btn btn-primary btn-lg d-none cart-float px-4 py-3" onclick="navigateTo('location')">
+        <div class="d-flex align-items-center gap-2">
+            <div class="position-relative">
+                <i class="bi bi-basket2-fill" style="font-size: 1.3rem;"></i>
+                <span id="cartCount"
+                    class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light">0</span>
+            </div>
+            <span class="fw-bold ms-1">ชำระเงิน</span>
+        </div>
+    </button>
+
+    <!-- AI CHATBOT WIDGET -->
+    <div id="aiChatWidget" class="position-fixed bottom-0 start-0 ms-4 mb-5 shadow-lg d-none flex-column"
+        style="width: 320px; height: 400px; z-index: 1050; transition: all 0.3s; margin-bottom: 90px !important;">
+        <div class="bg-primary text-white p-3 d-flex justify-content-between align-items-center"
+            style="cursor: pointer;" onclick="toggleChat()">
+            <span class="fw-bold"><i class="bi bi-robot"></i> Coop AI Assistant</span>
+            <i class="bi bi-chevron-down"></i>
+        </div>
+        <div id="chatBody" class="flex-grow-1 p-3 overflow-auto bg-light d-flex flex-column gap-2"
+            style="font-size: 0.9rem;">
+            <div class="bg-white p-2 rounded-3 shadow-sm align-self-start border" style="max-width: 80%;">
+                สวัสดีครับ! ผมคือ AI ผู้ช่วยสหกรณ์ ถามสต็อกหรือหาสินค้าได้เลยครับ 🤖
+            </div>
+        </div>
+        <div class="p-2 border-top bg-white d-flex gap-2">
+            <input type="text" id="chatInput" class="form-control form-control-sm rounded-pill"
+                placeholder="พิมพ์ถาม เช่น มีน้ำไหม..." onkeypress="if(event.key==='Enter') sendChatMessage()">
+            <button class="btn btn-primary btn-sm rounded-circle" onclick="sendChatMessage()">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Chat Float Button -->
+    <button id="chatFloatBtn"
+        class="btn btn-primary rounded-circle shadow-lg chat-float d-flex justify-content-center align-items-center"
+        style="width: 56px; height: 56px;" onclick="toggleChat()" aria-label="Chat with AI">
+        <i class="bi bi-chat-dots-fill fs-3"></i>
+    </button>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="statusToast" class="toast align-items-center border-0 text-white shadow-lg">
+            <div class="d-flex">
+                <div class="toast-body fw-bold px-4 py-3" id="toastMessage"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <?!= include('Scripts'); ?>
+</body>
+
+</html>
