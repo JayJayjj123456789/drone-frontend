@@ -3,15 +3,10 @@
 // ------------------------------------------------------------------------
 
 // Setup: Store OpenRouter API Key
-// NOTE: Set the OPENROUTER_API_KEY in Google Apps Script Properties
-// Do not hardcode API keys in source code
 function setupOpenRouterAPI() {
-  var apiKey = PropertiesService.getScriptProperties().getProperty('OPENROUTER_API_KEY');
-  if (apiKey) {
-    Logger.log("✅ OpenRouter API Key ตั้งค่าสำเร็จ");
-  } else {
-    Logger.log("⚠️  OpenRouter API Key ยังไม่ได้ตั้งค่า");
-  }
+  var apiKey = "";
+  PropertiesService.getScriptProperties().setProperty('OPENROUTER_API_KEY', apiKey);
+  Logger.log("✅ OpenRouter API Key ตั้งค่าสำเร็จ");
 }
 
 function processOrder(orderData) {
