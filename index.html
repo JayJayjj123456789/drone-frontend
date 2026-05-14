@@ -22,6 +22,7 @@
 
     <!-- 2. CUSTOM CSS -->
     <?!= include('Styles'); ?>
+
 </head>
 
 <body>
@@ -51,6 +52,9 @@
                     </li>
                     <li class="nav-item">
                         <a class="nav-link px-3" href="#" onclick="navigateTo('track')">ติดตามพัสดุ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-3" href="#" onclick="navigateTo('dashboard')">📊 Dashboard</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link px-3" href="#" onclick="navigateTo('about')">ผู้จัดทำ</a>
@@ -98,8 +102,7 @@
                 </div>
                 <div class="hero-visual-content reveal">
                     <div class="drone-3d-wrapper">
-                        <img src="drone.png" alt="JTC Drone Delivery" class="drone-img-animate" width="300"
-                            height="auto" loading="eager">
+                        <img id="droneImg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" alt="JTC Drone Delivery" class="drone-img-animate" width="300" height="auto" loading="eager">
                         <div class="glow-ring"></div>
                         <div class="glow-ring-2"></div>
                         <div class="floating-particle particle-1"></div>
@@ -132,25 +135,11 @@
                         </p>
                     </div>
 
-                    <!-- Bento Item 2: OCR -->
-                    <div class="bento-item p-4 d-flex flex-column justify-content-between reveal">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <h4 class="fw-bold w-75">2. ระบบตาทิพย์ OCR</h4>
-                            <div class="icon-wrapper bg-secondary text-white"
-                                style="width: 52px; height: 52px; border-radius: 14px;">
-                                <i class="bi bi-upc-scan fs-5"></i>
-                            </div>
-                        </div>
-                        <p class="text-muted mb-0" style="line-height: var(--leading-relaxed);">
-                            AI ตรวจสอบสลิปการโอนเงินอัตโนมัติ หาตัวเลขยอดเงินในเสี้ยววินาที ไม่ต้องรอแอดมินกดอนุมัติ
-                        </p>
-                    </div>
-
-                    <!-- Bento Item 3: GPS -->
+                    <!-- Bento Item 2: GPS -->
                     <div class="bento-item p-4 d-flex flex-column justify-content-between reveal"
                         style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(59, 130, 246, 0.08));">
                         <div class="d-flex justify-content-between align-items-start mb-3">
-                            <h4 class="fw-bold w-75">3. พิกัด GPS แม่นยำ</h4>
+                            <h4 class="fw-bold w-75">2. พิกัด GPS แม่นยำ</h4>
                             <div class="icon-wrapper bg-accent text-white"
                                 style="width: 52px; height: 52px; border-radius: 14px;">
                                 <i class="bi bi-geo-alt fs-5"></i>
@@ -316,7 +305,7 @@
                                                 <span class="text-danger">*</span>
                                             </label>
                                             <input type="file" class="form-control" id="slipImage" accept="image/*"
-                                                onchange="verifySlipOCR(this)" required>
+                                                onchange="handleSlipUpload(this)" required>
                                             <div id="ocrResult" class="mt-2 small d-none p-2 rounded-3"></div>
                                             <input type="hidden" id="slipVerified" value="false">
                                         </div>
@@ -326,8 +315,8 @@
                                             data-sitekey="6LfrHlUsAAAAACPpBAEVjjygw3F87ObyFmULp0le"></div>
                                     </div>
                                     <div class="d-grid gap-2">
-                                        <button type="submit"
-                                            class="btn btn-primary btn-lg rounded-pill fw-bold shadow-sm">
+                                        <button type="submit" id="submitOrderBtn" disabled
+                                            class="btn btn-secondary btn-lg rounded-pill fw-bold shadow-sm" style="opacity: 0.5; cursor: not-allowed;">
                                             แจ้งชำระเงินและสั่งซื้อ
                                         </button>
                                         <button type="button" class="btn btn-link text-muted text-decoration-none"
@@ -409,6 +398,76 @@
                 </div>
                 <div class="text-center mt-5 reveal">
                     <p class="text-muted small">© 2024 JTC Smartpilot Project. Phimai Witthaya School.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. DASHBOARD -->
+        <section id="dashboard" class="page-section">
+            <div class="container py-5">
+                <div class="text-center mb-5">
+                    <h2 class="fw-bold mb-2 reveal">📊 Dashboard ยอดขาย</h2>
+                    <p class="text-muted reveal">ภาพรวมข้อมูลการขายสหกรณ์โรงเรียนพิมายวิทยา</p>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="row g-4 mb-5">
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm rounded-4 p-4 text-center reveal" style="background: linear-gradient(135deg, #06b6d4, #3b82f6);">
+                            <i class="bi bi-currency-dollar text-white" style="font-size: 2rem;"></i>
+                            <h6 class="text-white-50 mt-2 mb-1">ยอดขายรวม</h6>
+                            <h3 class="text-white fw-bold mb-0" id="dashTotalSales">0 ฿</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm rounded-4 p-4 text-center reveal" style="background: linear-gradient(135deg, #10b981, #059669);">
+                            <i class="bi bi-bag-check text-white" style="font-size: 2rem;"></i>
+                            <h6 class="text-white-50 mt-2 mb-1">จำนวนออเดอร์</h6>
+                            <h3 class="text-white fw-bold mb-0" id="dashTotalOrders">0</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm rounded-4 p-4 text-center reveal" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                            <i class="bi bi-graph-up-arrow text-white" style="font-size: 2rem;"></i>
+                            <h6 class="text-white-50 mt-2 mb-1">ยอดขายเฉลี่ย/ออเดอร์</h6>
+                            <h3 class="text-white fw-bold mb-0" id="dashAvgOrder">0 ฿</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card border-0 shadow-sm rounded-4 p-4 text-center reveal" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                            <i class="bi bi-box-seam text-white" style="font-size: 2rem;"></i>
+                            <h6 class="text-white-50 mt-2 mb-1">สินค้าทั้งหมด</h6>
+                            <h3 class="text-white fw-bold mb-0" id="dashTotalProducts">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="row g-4 mb-5">
+                    <!-- Sales by Category -->
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm rounded-4 p-4 reveal">
+                            <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart text-primary me-2"></i>ยอดขายตามหมวดหมู่</h5>
+                            <div id="categoryChart" style="min-height: 250px;">
+                                <div class="text-center py-5 text-muted">
+                                    <div class="spinner-border text-primary" role="status"></div>
+                                    <p class="mt-2">กำลังโหลด...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Top Products -->
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm rounded-4 p-4 reveal">
+                            <h5 class="fw-bold mb-3"><i class="bi bi-trophy text-warning me-2"></i>สินค้าขายดี 5 อันดับ</h5>
+                            <div id="topProductsChart" style="min-height: 250px;">
+                                <div class="text-center py-5 text-muted">
+                                    <div class="spinner-border text-primary" role="status"></div>
+                                    <p class="mt-2">กำลังโหลด...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>

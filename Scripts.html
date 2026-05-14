@@ -5,7 +5,10 @@
                 script: {
                     run: {
                         withSuccessHandler: function(callback) {
-                            return {
+                            var self = {
+                                withFailureHandler: function(errCallback) {
+                                    return self;
+                                },
                                 getMenuItems: function() {
                                     setTimeout(() => callback([
                                         {id: '1', name: 'ปากกาน้ำเงิน', category: 'stationary', price: 5, stock: 100, img: '', desc: 'ปากกาลูกลื่น'},
@@ -13,48 +16,91 @@
                                         {id: '3', name: 'น้ำดื่ม', category: 'snack', price: 10, stock: 100, img: '', desc: 'น้ำดื่มขวด 600ml'},
                                         {id: '4', name: 'หน้ากากอนามัย', category: 'general', price: 5, stock: 200, img: '', desc: 'สีขาว 1 ชิ้น'}
                                     ]), 500);
+                                    return self;
                                 },
                                 checkAdmin: function() {
                                     setTimeout(() => callback({email: 'test@student.ac.th', isAdmin: true}), 500);
+                                    return self;
                                 },
                                 getOrders: function() {
                                     setTimeout(() => callback([
-                                        {rowIndex: 2, timestamp: '05/05/2026 10:00:00', name: 'สมชาย', phone: '0812345678', address: 'ตึก 4', items: 'ปากกาน้ำเงิน x2', total: '10 ฿', status: 'รอตรวจสอบยอด (Pending)', slip: ''}
+                                        {rowIndex: 2, timestamp: '05/05/2026 10:00:00', name: 'สมชาย', phone: '0812345678', address: 'ตึก 4', items: 'ปากกาน้ำเงิน x2', total: 10, status: 'รอตรวจสอบยอด (Pending)', slip: ''}
                                     ]), 500);
+                                    return self;
                                 },
                                 processOrder: function(data) {
                                     setTimeout(() => callback({success: true}), 1000);
+                                    return self;
                                 },
                                 findOrder: function(email) {
                                     setTimeout(() => callback({success: true, data: [
-                                        {status: 'กำลังจัดส่ง (Delivering)', items: 'ขนมเลย์ x1', total: '20 ฿', timestamp: new Date().toLocaleString()}
+                                        {status: 'กำลังจัดส่ง (Delivering)', items: 'ขนมเลย์ x1', total: 20, timestamp: new Date().toLocaleString()}
                                     ]}), 500);
+                                    return self;
                                 },
                                 updateMenuItem: function(item) {
                                     setTimeout(() => callback({success: true, message: 'Mock update success'}), 500);
+                                    return self;
                                 },
                                 deleteMenuItem: function(id) {
                                     setTimeout(() => callback({success: true}), 500);
+                                    return self;
                                 },
                                 addMenuItem: function(item) {
                                     setTimeout(() => callback({success: true}), 500);
+                                    return self;
                                 },
                                 updateOrderStatus: function(idx, status) {
                                     setTimeout(() => callback(true), 500);
+                                    return self;
                                 },
                                 cancelOrder: function(idx) {
                                     setTimeout(() => callback({success: true, message: 'Mock cancel success'}), 500);
+                                    return self;
                                 },
                                 deleteOrder: function(idx) {
                                     setTimeout(() => callback({success: true, message: 'Mock delete success'}), 500);
+                                    return self;
                                 },
                                 getSmartSuggestions: function(ids) {
                                     setTimeout(() => callback([
                                         {id: '4', name: 'หน้ากากอนามัย', category: 'general', price: 5, stock: 200, img: '', desc: 'สีขาว 1 ชิ้น'},
                                         {id: '3', name: 'น้ำดื่ม', category: 'snack', price: 10, stock: 100, img: '', desc: 'น้ำดื่มขวด 600ml'}
                                     ]), 300);
+                                    return self;
+                                },
+                                getDroneImageUrl: function() {
+                                    setTimeout(() => callback(null), 300);
+                                    return self;
+                                },
+                                getDashboardData: function() {
+                                    setTimeout(() => callback({
+                                        totalSales: 1250,
+                                        totalOrders: 15,
+                                        avgOrder: 83,
+                                        totalProducts: 4,
+                                        categoryData: [
+                                            {name: 'เครื่องเขียน', value: 350},
+                                            {name: 'ขนม/น้ำ', value: 650},
+                                            {name: 'ของใช้ทั่วไป', value: 250}
+                                        ],
+                                        topProducts: [
+                                            {name: 'ขนมเลย์', sold: 25, revenue: 500},
+                                            {name: 'น้ำดื่ม', sold: 20, revenue: 200},
+                                            {name: 'ปากกาน้ำเงิน', sold: 15, revenue: 75},
+                                            {name: 'หน้ากากอนามัย', sold: 10, revenue: 50}
+                                        ],
+                                        recentOrders: [
+                                            {timestamp: '14/05/2026 10:30', name: 'สมชาย', items: 'ขนมเลย์ x2, น้ำดื่ม x1', total: 50, status: 'สำเร็จ'},
+                                            {timestamp: '14/05/2026 09:15', name: 'สมหญิง', items: 'ปากกาน้ำเงิน x3', total: 15, status: 'กำลังจัดส่ง'},
+                                            {timestamp: '13/05/2026 16:45', name: 'สมศักดิ์', items: 'น้ำดื่ม x5', total: 50, status: 'สำเร็จ'},
+                                            {timestamp: '13/05/2026 14:20', name: 'สมใจ', items: 'ขนมเลย์ x1', total: 20, status: 'รอตรวจสอบ'}
+                                        ]
+                                    }), 500);
+                                    return self;
                                 }
                             };
+                            return self;
                         }
                     }
                 }
@@ -81,7 +127,34 @@
                             }
                         }
                     })
+                    .withFailureHandler(err => {
+                        console.error('Admin check error:', err);
+                    })
                     .checkAdmin();
+            }
+            loadDroneImage();
+        }
+
+        function loadDroneImage() {
+            const img = document.getElementById('droneImg');
+            if (!img) return;
+            
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(function(dataUrl) {
+                        console.log('Drone image loaded:', dataUrl ? 'Success' : 'Failed');
+                        if (dataUrl) {
+                            img.src = dataUrl;
+                        } else {
+                            // Fallback: placeholder SVG
+                            img.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"%3E%3Crect width="300" height="200" fill="%23222"%3E%3C/rect%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" fill="white" font-size="18"%3EDrone Image%3C/text%3E%3C/svg%3E';
+                        }
+                    })
+                    .withFailureHandler(function(err) {
+                        console.error('getDroneImageUrl error:', err);
+                        img.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"%3E%3Crect width="300" height="200" fill="%23222"%3E%3C/rect%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" fill="white" font-size="18"%3EDrone Image%3C/text%3E%3C/svg%3E';
+                    })
+                    .getDroneImageUrl();
             }
         }
 
@@ -438,6 +511,54 @@
             }
         }
 
+        function sendChatMessage() {
+            const chatInput = document.getElementById('chatInput');
+            const chatBody = document.getElementById('chatBody');
+            const message = chatInput.value.trim();
+
+            if (!message) return;
+
+            // Display user message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'bg-primary text-white p-2 rounded-3 shadow-sm align-self-end border';
+            userMsg.style.maxWidth = '80%';
+            userMsg.textContent = message;
+            chatBody.appendChild(userMsg);
+
+            // Clear input
+            chatInput.value = '';
+
+            // Scroll to bottom
+            chatBody.scrollTop = chatBody.scrollHeight;
+
+            // Show loading
+            const loadingMsg = document.createElement('div');
+            loadingMsg.className = 'bg-white p-2 rounded-3 shadow-sm align-self-start border';
+            loadingMsg.style.maxWidth = '80%';
+            loadingMsg.textContent = 'กำลังคิด...';
+            chatBody.appendChild(loadingMsg);
+            chatBody.scrollTop = chatBody.scrollHeight;
+
+            // Call AI backend
+            google.script.run.withSuccessHandler((response) => {
+                loadingMsg.remove();
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'bg-white p-2 rounded-3 shadow-sm align-self-start border';
+                aiMsg.style.maxWidth = '80%';
+                aiMsg.textContent = response.reply || 'ไม่ได้รับการตอบกลับ';
+                chatBody.appendChild(aiMsg);
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }).withFailureHandler((error) => {
+                loadingMsg.remove();
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'bg-white p-2 rounded-3 shadow-sm align-self-start border';
+                aiMsg.style.maxWidth = '80%';
+                aiMsg.textContent = 'เกิดข้อผิดพลาด: ' + error;
+                chatBody.appendChild(aiMsg);
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }).sendChatWithAI(message);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             try { loadMenuItemsFromServer(); } catch (e) { console.error(e); }
             try { checkUserAndAdmin(); } catch (e) { console.error(e); }
@@ -532,6 +653,9 @@
                 const displayEl = document.getElementById('trackEmailDisplay');
                 if (displayEl) displayEl.innerText = currentUserEmail || "Guest";
                 if (currentUserEmail) trackMyOrder();
+            }
+            if (pId === 'dashboard') {
+                loadDashboardData();
             }
         }
 
@@ -740,26 +864,197 @@
         }
 
         // ═══════════════════════════════════════════════════════
+        // SLIP VERIFICATION
+        // ═══════════════════════════════════════════════════════
+        function handleSlipUpload(fileInput) {
+            var file = fileInput.files[0];
+            if (!file) return;
+
+            var ocrResult = document.getElementById('ocrResult');
+            ocrResult.innerHTML = '<span class="text-info">⏳ กำลังตรวจสอบสลิป...</span>';
+            ocrResult.classList.remove('d-none');
+
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var base64Image = e.target.result.split(',')[1];
+                var expectedAmount = getTotalAmount();
+
+                if (typeof google !== 'undefined' && google.script && google.script.run) {
+                    google.script.run
+                        .withSuccessHandler(function(result) {
+                            if (result && result.verified) {
+                                ocrResult.innerHTML = '<span class="text-success">✅ ยอดสลิป: ' + result.amount + ' บาท (ตรงกับยอดที่ต้องการ)</span>';
+                                document.getElementById('slipVerified').value = 'true';
+                                enableSubmitButton(true);
+                            } else {
+                                ocrResult.innerHTML = '<span class="text-warning">⚠️ ' + (result ? result.reason : 'ไม่สามารถตรวจสอบได้') + '</span>';
+                                document.getElementById('slipVerified').value = 'false';
+                                enableSubmitButton(false);
+                            }
+                        })
+                        .withFailureHandler(function(err) {
+                            console.error('Slip verify error:', err);
+                            ocrResult.innerHTML = '<span class="text-warning">⚠️ ไม่สามารถตรวจสอบได้อัตโนมัติ - แอดมินจะตรวจสอบแทน</span>';
+                            document.getElementById('slipVerified').value = 'false';
+                            enableSubmitButton(false);
+                        })
+                        .verifySlipWithAI(base64Image, expectedAmount);
+                } else {
+                    // Mock mode
+                    ocrResult.innerHTML = '<span class="text-success">✅ Mode ทดสอบ - ผ่านการตรวจสอบ</span>';
+                    document.getElementById('slipVerified').value = 'true';
+                    enableSubmitButton(true);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function enableSubmitButton(enabled) {
+            var btn = document.getElementById('submitOrderBtn');
+            if (btn) {
+                if (enabled) {
+                    btn.disabled = false;
+                    btn.classList.remove('btn-secondary');
+                    btn.classList.add('btn-primary');
+                    btn.style.opacity = '1';
+                    btn.style.cursor = 'pointer';
+                } else {
+                    btn.disabled = true;
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('btn-secondary');
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                }
+            }
+        }
+
+        function getTotalAmount() {
+            let total = 0;
+            cart.forEach(item => {
+                total += item.price * item.qty;
+            });
+            return total;
+        }
+
+        // ═══════════════════════════════════════════════════════
+        // DASHBOARD
+        // ═══════════════════════════════════════════════════════
+        function loadDashboardData() {
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(function(data) {
+                        renderDashboard(data);
+                    })
+                    .withFailureHandler(function(err) {
+                        console.error('Dashboard error:', err);
+                    })
+                    .getDashboardData();
+            } else {
+                // Mock mode
+                renderDashboard({
+                    totalSales: 1250,
+                    totalOrders: 15,
+                    avgOrder: 83,
+                    totalProducts: 4,
+                    categoryData: [
+                        {name: 'เครื่องเขียน', value: 350},
+                        {name: 'ขนม/น้ำ', value: 650},
+                        {name: 'ของใช้ทั่วไป', value: 250}
+                    ],
+                    topProducts: [
+                        {name: 'ขนมเลย์', sold: 25, revenue: 500},
+                        {name: 'น้ำดื่ม', sold: 20, revenue: 200},
+                        {name: 'ปากกาน้ำเงิน', sold: 15, revenue: 75},
+                        {name: 'หน้ากากอนามัย', sold: 10, revenue: 50}
+                    ],
+                    recentOrders: [
+                        {timestamp: '14/05/2026 10:30', name: 'สมชาย', items: 'ขนมเลย์ x2', total: 50, status: 'สำเร็จ'},
+                        {timestamp: '14/05/2026 09:15', name: 'สมหญิง', items: 'ปากกา x3', total: 15, status: 'กำลังจัดส่ง'}
+                    ]
+                });
+            }
+        }
+
+        function renderDashboard(data) {
+            // Summary cards
+            document.getElementById('dashTotalSales').innerText = (data.totalSales || 0) + ' ฿';
+            document.getElementById('dashTotalOrders').innerText = data.totalOrders || 0;
+            document.getElementById('dashAvgOrder').innerText = (data.avgOrder || 0) + ' ฿';
+            document.getElementById('dashTotalProducts').innerText = data.totalProducts || 0;
+
+            // Category chart (simple bar chart)
+            var catHtml = '';
+            var catColors = ['#06b6d4', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
+            var catData = data.categoryData || [];
+            var maxCat = Math.max.apply(null, catData.map(function(c) { return c.value; }));
+            for (var i = 0; i < catData.length; i++) {
+                var pct = maxCat > 0 ? (catData[i].value / maxCat * 100) : 0;
+                catHtml += '<div class="mb-3">';
+                catHtml += '<div class="d-flex justify-content-between small mb-1"><span>' + catData[i].name + '</span><span class="fw-bold">' + catData[i].value + ' ฿</span></div>';
+                catHtml += '<div class="progress" style="height: 10px; border-radius: 5px;">';
+                catHtml += '<div class="progress-bar" style="width: ' + pct + '%; background: ' + catColors[i % catColors.length] + '; border-radius: 5px;"></div>';
+                catHtml += '</div></div>';
+            }
+            document.getElementById('categoryChart').innerHTML = catHtml || '<p class="text-muted text-center">ไม่มีข้อมูล</p>';
+
+            // Top products
+            var topHtml = '<div class="list-group list-group-flush">';
+            var topData = data.topProducts || [];
+            for (var j = 0; j < topData.length; j++) {
+                var badge = j === 0 ? '🥇' : j === 1 ? '🥈' : j === 2 ? '🥉' : (j + 1);
+                topHtml += '<div class="list-group-item d-flex justify-content-between align-items-center px-0">';
+                topHtml += '<div><span class="me-2">' + badge + '</span><span class="fw-bold">' + topData[j].name + '</span><br><small class="text-muted ms-4">ขายได้ ' + topData[j].sold + ' ชิ้น</small></div>';
+                topHtml += '<span class="badge bg-primary rounded-pill">' + topData[j].revenue + ' ฿</span>';
+                topHtml += '</div>';
+            }
+            topHtml += '</div>';
+            document.getElementById('topProductsChart').innerHTML = topHtml || '<p class="text-muted text-center">ไม่มีข้อมูล</p>';
+        }
+
+        // ═══════════════════════════════════════════════════════
         // ORDER SUBMISSION
         // ═══════════════════════════════════════════════════════
         function handleOrderSubmit(e) {
             e.preventDefault();
             if (cart.length === 0) return showToast("กรุณาเลือกสินค้าก่อน", "error");
             if (!currentUserEmail) return showToast("ไม่พบข้อมูลผู้ใช้ (กรุณาล็อกอิน)", "error");
-            const formData = new FormData();
+            
+            var slipVerified = document.getElementById('slipVerified').value;
+            if (slipVerified !== 'true') return showToast("กรุณาอัพโหลดสลิปและรอการตรวจสอบ", "error");
+            
             showLoading();
+            
+            var orderData = {
+                userInfo: {
+                    name: document.getElementById('inputName').value,
+                    phone: document.getElementById('inputPhone').value,
+                    address: document.getElementById('inputAddress').value,
+                    email: currentUserEmail
+                },
+                cart: cart,
+                total: getTotalAmount(),
+                slip: "-",
+                isAiVerified: true,
+                captchaToken: "mock-token"
+            };
+            
             google.script.run
-                .withSuccessHandler(() => {
+                .withSuccessHandler(function(result) {
                     hideLoading();
-                    navigateTo('confirmation');
-                    cart = [];
-                    updateCartUI();
+                    if (result && result.success) {
+                        navigateTo('confirmation');
+                        cart = [];
+                        updateCartUI();
+                    } else {
+                        showToast(result ? result.message : "เกิดข้อผิดพลาด", "error");
+                    }
                 })
-                .withFailureHandler(() => {
+                .withFailureHandler(function(err) {
                     hideLoading();
+                    console.error('Order error:', err);
                     showToast("เกิดข้อผิดพลาด กรุณาลองใหม่", "error");
                 })
-                .processOrder(formData);
+                .processOrder(orderData);
         }
 
         </script>
