@@ -1,0 +1,369 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Drone Delivery</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0F172A;
+            color: #F8FAFC;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+        .sidebar {
+            background: #1E293B;
+            border-right: 1px solid #334155;
+            width: 400px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #38BDF8;
+        }
+        .subtitle {
+            color: #94A3B8;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .instruction {
+            background: #0F172A;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #CBD5E1;
+        }
+        .instruction strong {
+            color: #38BDF8;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #CBD5E1;
+        }
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            background: #0F172A;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #F8FAFC;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 16px;
+        }
+        input:focus {
+            outline: none;
+            border-color: #38BDF8;
+        }
+        input:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .coord-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #38BDF8 0%, #22D3EE 100%);
+            border: none;
+            border-radius: 8px;
+            color: #0F172A;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 12px;
+        }
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px rgba(56, 189, 248, 0.3);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        button.secondary {
+            background: #334155;
+            color: #F8FAFC;
+        }
+        button.secondary:hover {
+            background: #475569;
+            box-shadow: none;
+        }
+        .result {
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+            margin-top: 16px;
+        }
+        .result.success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid #10B981;
+            color: #10B981;
+            display: block;
+        }
+        .result.error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #EF4444;
+            color: #EF4444;
+            display: block;
+        }
+        .status {
+            font-size: 13px;
+            color: #64748B;
+            margin-top: 12px;
+        }
+        .coordinate {
+            font-family: 'Courier New', monospace;
+            color: #22D3EE;
+        }
+        .leaflet-container {
+            background: #1a1f2e;
+        }
+        .delivery-marker {
+            background: #38BDF8;
+            width: 32px;
+            height: 32px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            border: 3px solid #0F172A;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.4);
+        }
+        .delivery-marker::after {
+            content: '📦';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h1>🚁 Test Drone Delivery</h1>
+        <div class="subtitle">Click map to set delivery location</div>
+
+        <div class="instruction">
+            <strong>How to use:</strong><br>
+            1. Click anywhere on the map to mark delivery point<br>
+            2. Coordinates update automatically<br>
+            3. Click "Send Mission to Drone"
+        </div>
+
+        <label>Delivery Coordinates</label>
+        <div class="coord-group">
+            <div>
+                <input type="text" id="lat" placeholder="Latitude" disabled>
+            </div>
+            <div>
+                <input type="text" id="lon" placeholder="Longitude" disabled>
+            </div>
+        </div>
+
+        <button id="submitBtn" disabled>Send Mission to Drone</button>
+        <button class="secondary" id="clearBtn">Clear Marker</button>
+
+        <div class="result" id="result"></div>
+        <div class="status" id="status"></div>
+    </div>
+
+    <div class="map-container">
+        <div id="map"></div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5000/api";
+
+        // Initialize map centered on Phimai area
+        const map = L.map('map').setView([15.2140, 102.4950], 15);
+
+        // Dark tile layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap',
+            maxZoom: 19
+        }).addTo(map);
+
+        let deliveryMarker = null;
+        let deliveryLatLng = null;
+
+        // Click on map to set delivery point
+        map.on('click', function(e) {
+            deliveryLatLng = e.latlng;
+
+            // Remove old marker
+            if (deliveryMarker) {
+                map.removeLayer(deliveryMarker);
+            }
+
+            // Add new marker with custom icon
+            const customIcon = L.divIcon({
+                className: 'delivery-marker',
+                iconSize: [32, 32],
+                iconAnchor: [16, 32]
+            });
+
+            deliveryMarker = L.marker([e.latlng.lat, e.latlng.lng], {
+                icon: customIcon
+            }).addTo(map);
+
+            deliveryMarker.bindPopup(`
+                <strong>Delivery Point</strong><br>
+                ${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}
+            `).openPopup();
+
+            // Update coordinate inputs
+            document.getElementById('lat').value = e.latlng.lat.toFixed(6);
+            document.getElementById('lon').value = e.latlng.lng.toFixed(6);
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('status').textContent = 'Delivery point set! Click button to send mission.';
+        });
+
+        // Clear marker button
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            if (deliveryMarker) {
+                map.removeLayer(deliveryMarker);
+                deliveryMarker = null;
+                deliveryLatLng = null;
+            }
+            document.getElementById('lat').value = '';
+            document.getElementById('lon').value = '';
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('status').textContent = '';
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'result';
+            resultDiv.style.display = 'none';
+        });
+
+        // Send mission
+        document.getElementById('submitBtn').addEventListener('click', async function() {
+            if (!deliveryLatLng) return;
+
+            const submitBtn = document.getElementById('submitBtn');
+            const resultDiv = document.getElementById('result');
+            const statusDiv = document.getElementById('status');
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Fetching drone GPS...';
+            resultDiv.className = 'result';
+            resultDiv.style.display = 'none';
+
+            try {
+                // Step 1: Get drone's current GPS location
+                statusDiv.textContent = 'Getting drone GPS position...';
+                const telemetryResponse = await fetch(`${API_BASE}/drone/telemetry`);
+
+                if (!telemetryResponse.ok) {
+                    const error = await telemetryResponse.json();
+                    throw new Error(error.error || 'Drone not connected');
+                }
+
+                const telemetry = await telemetryResponse.json();
+
+                // Use drone GPS if available, fallback to config home location (15.2132, 102.4936)
+                const hasGPS = telemetry.lat && telemetry.lon && telemetry.gps_fix_type > 0;
+                const droneHome = {
+                    lat: hasGPS ? telemetry.lat : 15.2132,
+                    lon: hasGPS ? telemetry.lon : 102.4936,
+                    alt: 15
+                };
+
+                if (!hasGPS) {
+                    statusDiv.textContent = '⚠️ No GPS fix — using config home location (15.2132, 102.4936)';
+                }
+
+                console.log('Drone home position:', droneHome);
+
+                // Step 2: Build 3-waypoint mission
+                // WP1: Drone home (takeoff)
+                // WP2: User-selected delivery location
+                // WP3: Drone home (return)
+                const waypoints = [
+                    droneHome,
+                    {
+                        lat: deliveryLatLng.lat,
+                        lon: deliveryLatLng.lng,
+                        alt: 15
+                    },
+                    droneHome
+                ];
+
+                submitBtn.textContent = 'Sending mission...';
+                statusDiv.textContent = 'Uploading mission to drone...';
+                console.log('Sending mission:', waypoints);
+
+                const response = await fetch(`${API_BASE}/drone/mission`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ waypoints })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <strong>✓ Mission Uploaded!</strong><br>
+                        ${data.message}<br>
+                        <div style="margin-top: 8px;">
+                            <strong>Route:</strong><br>
+                            1. Takeoff from <span class="coordinate">${droneHome.lat.toFixed(4)}, ${droneHome.lon.toFixed(4)}</span><br>
+                            2. Deliver to <span class="coordinate">${deliveryLatLng.lat.toFixed(4)}, ${deliveryLatLng.lng.toFixed(4)}</span><br>
+                            3. Return home <span class="coordinate">${droneHome.lat.toFixed(4)}, ${droneHome.lon.toFixed(4)}</span>
+                        </div>
+                    `;
+                    statusDiv.textContent = '✓ Check Mission Planner → Flight Plan → Read WPs';
+                } else {
+                    throw new Error(data.error || 'Mission upload failed');
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <strong>✗ Error</strong><br>
+                    ${error.message}
+                `;
+                statusDiv.textContent = 'Make sure backend is running and drone is connected';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Send Mission to Drone';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+﻿# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.env
+venv/
+.venv/
+
+# Database
+*.db
+*.sqlite
+
+# Node
+node_modules/
+
+# Logs
+*.log
+*.err
+*.tlog
+*.tlog.raw
+
+# Word temp files
+~$*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
