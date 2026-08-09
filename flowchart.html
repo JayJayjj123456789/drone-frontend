@@ -1,0 +1,491 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Pilot-X — System Flowchart</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a5f, #0ea5e9);
+      padding: 24px 40px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    header h1 { font-size: 2rem; font-weight: 700; letter-spacing: 1px; }
+    header p { color: #bae6fd; margin-top: 6px; font-size: 0.95rem; }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 10px 24px;
+      border: 2px solid #334155;
+      background: #1e293b;
+      color: #94a3b8;
+      border-radius: 30px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { border-color: #0ea5e9; color: #0ea5e9; }
+    .tab-btn.active {
+      background: #0ea5e9;
+      border-color: #0ea5e9;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .chart-section {
+      display: none;
+      padding: 0 20px 40px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    .chart-section.active { display: block; }
+
+    .chart-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .chart-desc {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.88rem;
+      margin-bottom: 24px;
+    }
+
+    .mermaid-wrap {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 32px 20px;
+      overflow-x: auto;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 24px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+    .legend-color {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🚁 Smart Pilot-X — System Flowchart</h1>
+  <p>โครงงานวิทยาศาสตร์ | โรงเรียนพิมายวิทยา | ระบบโดรนขนส่งพัสดุอัตโนมัติ</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('overview')">🗺️ Overview Pipeline</button>
+  <button class="tab-btn" onclick="showTab('order')">🛒 Order Flow</button>
+  <button class="tab-btn" onclick="showTab('backend')">⚙️ Backend Architecture</button>
+  <button class="tab-btn" onclick="showTab('mavlink')">🛸 MAVLink Mission</button>
+  <button class="tab-btn" onclick="showTab('telemetry')">📡 Telemetry Loop</button>
+</div>
+
+<!-- ====== TAB 1: OVERVIEW ====== -->
+<div id="tab-overview" class="chart-section active">
+  <div class="chart-title">🗺️ Full System Pipeline Overview</div>
+  <div class="chart-desc">แสดงการไหลของข้อมูลจากผู้ใช้งานถึงโดรน ครบทุก layer</div>
+  <div class="mermaid-wrap">
+    <div class="mermaid">
+flowchart TD
+    subgraph USER["👤 ผู้ใช้งาน (User)"]
+        A["🌐 Google Apps Script\nWeb Frontend\nindex.html"]
+        T["🗺️ Test Page\ntest-delivery.html\nLeaflet Map"]
+    end
+
+    subgraph GAS["☁️ Google Cloud"]
+        GS["📊 Google Sheets\nDatabase (GAS)"]
+        GAS_API["⚡ Apps Script API\ndoPost / doGet"]
+    end
+
+    subgraph BACKEND["🖥️ Flask Backend (localhost:5000)"]
+        direction TB
+        FLASK["🔵 Flask App\napp.py"]
+        API["📌 REST API\n/api/drone/*\n/api/orders"]
+        WS["🔌 Socket.IO\nReal-time Telemetry"]
+        DB["🗄️ SQLite\norders.db"]
+        SVC["⚙️ Services\norder_service.py"]
+        PYMAV["🛰️ pymavlink\nMAVLink Protocol"]
+    end
+
+    subgraph DRONE["🚁 Hardware"]
+        MP["📋 Mission Planner\n(ดูเส้นทาง)"]
+        FC["🎛️ MATEK F405 Wing V2\nFlight Controller"]
+        GPS["🛰️ GPS Module"]
+        ESC["⚡ ESC + Motors"]
+    end
+
+    A -->|"HTTP POST\n/api/orders"| FLASK
+    T -->|"HTTP POST\n/api/drone/mission"| API
+    A <-->|"Google Apps Script API"| GAS_API
+    GAS_API <--> GS
+
+    FLASK --> API
+    FLASK --> WS
+    API --> SVC
+    SVC --> DB
+    API --> PYMAV
+
+    PYMAV -->|"MAVLink Serial\nCOM3 / 115200"| FC
+    PYMAV -->|"Telemetry Radio\n915 MHz / 57600"| FC
+    FC --> GPS
+    FC --> ESC
+    MP -.->|"Read WPs\n(ดูเส้นทางเฉยๆ)"| FC
+
+    WS -->|"Socket.IO emit\ntelemetry data"| T
+
+    style USER fill:#1e3a5f,stroke:#0ea5e9,color:#e2e8f0
+    style GAS fill:#1a3300,stroke:#4ade80,color:#e2e8f0
+    style BACKEND fill:#1e1b4b,stroke:#818cf8,color:#e2e8f0
+    style DRONE fill:#3b1515,stroke:#f87171,color:#e2e8f0
+    </div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-color" style="background:#1e3a5f;border:1px solid #0ea5e9"></div> User Layer</div>
+    <div class="legend-item"><div class="legend-color" style="background:#1a3300;border:1px solid #4ade80"></div> Google Cloud (GAS)</div>
+    <div class="legend-item"><div class="legend-color" style="background:#1e1b4b;border:1px solid #818cf8"></div> Backend Server</div>
+    <div class="legend-item"><div class="legend-color" style="background:#3b1515;border:1px solid #f87171"></div> Drone Hardware</div>
+  </div>
+</div>
+
+<!-- ====== TAB 2: ORDER FLOW ====== -->
+<div id="tab-order" class="chart-section">
+  <div class="chart-title">🛒 Order Flow — ลูกค้าสั่งซื้อถึงโดรนบิน</div>
+  <div class="chart-desc">แสดงขั้นตอนครบตั้งแต่ลูกค้าสั่งสินค้าจนถึงโดรนขนส่ง</div>
+  <div class="mermaid-wrap">
+    <div class="mermaid">
+flowchart TD
+    START([🟢 ลูกค้าเปิดเว็บไซต์]) --> BROWSE
+    BROWSE["🛍️ เลือกสินค้า\nจาก Menu"] --> PIN
+    PIN["📍 ปักหมุดบนแผนที่\nLeaflet Map เลือกจุดรับ"] --> FILL
+    FILL["📝 กรอกข้อมูล\nชื่อ / เบอร์ / อีเมล"] --> SUBMIT
+
+    SUBMIT["🔘 กด ยืนยันคำสั่งซื้อ"] --> POST_ORDER
+
+    POST_ORDER["📤 HTTP POST\n/api/orders\n{name, phone, lat, lon, cart}"] --> SAVE_DB
+
+    SAVE_DB["💾 บันทึกลง SQLite\norders.db\nstatus = pending"] --> ADMIN_NOTIFY
+
+    ADMIN_NOTIFY["🔔 Admin เห็นออเดอร์ใหม่\nที่ Dashboard"] --> ADMIN_CHECK
+
+    ADMIN_CHECK{{"🧑‍💼 Admin ตรวจสอบ\nและอนุมัติ?"}}
+    ADMIN_CHECK -->|"✅ อนุมัติ"| SEND_MISSION
+    ADMIN_CHECK -->|"❌ ยกเลิก"| CANCEL
+
+    SEND_MISSION["📡 POST /api/drone/mission\n{lat, lon, alt}"] --> BUILD_WP
+
+    BUILD_WP["🗺️ build_delivery_mission()\nสร้าง 4 Waypoints:\n1. Home (Takeoff)\n2. Climb\n3. Delivery Point\n4. RTL"] --> UPLOAD
+
+    UPLOAD["📤 upload_mission()\nส่ง MAVLink MISSION_ITEM\nไปยัง FC"] --> MAVLINK
+
+    MAVLINK["🛰️ pymavlink → COM3 / 115200\nส่ง MISSION_COUNT\n→ MISSION_ITEM × n\n→ MISSION_ACK"] --> FC
+
+    FC["🎛️ MATEK F405 Wing V2\nรับ Waypoints\nเก็บในหน่วยความจำ"] --> ARM_CHECK
+
+    ARM_CHECK{{"⚡ Admin กด ARM?"}}
+    ARM_CHECK -->|"ยังไม่กด (DISARMED)"| WAIT
+    ARM_CHECK -->|"กด ARM + AUTO mode"| FLY
+
+    WAIT["⏳ โดรนรอ\nในสถานะ DISARMED"] --> ARM_CHECK
+
+    FLY["🚁 โดรนบินตาม\nWaypoints อัตโนมัติ"] --> DELIVER
+
+    DELIVER["📦 ส่งของถึงจุดหมาย\nลดระดับ → ปล่อยพัสดุ"] --> RTL
+
+    RTL["🏠 Return to Launch\nกลับจุดเริ่มต้น"] --> LAND
+
+    LAND["🛬 ลงจอดอัตโนมัติ"] --> UPDATE_DB
+
+    CANCEL["❌ Update status\n= cancelled"] --> DONE2
+
+    UPDATE_DB["✅ Update orders\nstatus = delivered"] --> DONE
+
+    DONE([🏁 ภารกิจสำเร็จ])
+    DONE2([🔚 ยกเลิก])
+
+    style START fill:#064e3b,stroke:#34d399,color:#fff
+    style DONE fill:#064e3b,stroke:#34d399,color:#fff
+    style DONE2 fill:#7f1d1d,stroke:#f87171,color:#fff
+    style CANCEL fill:#7f1d1d,stroke:#f87171,color:#fff
+    style ARM_CHECK fill:#78350f,stroke:#fbbf24,color:#fff
+    style ADMIN_CHECK fill:#1e3a5f,stroke:#60a5fa,color:#fff
+    style FLY fill:#4c1d95,stroke:#a78bfa,color:#fff
+    </div>
+  </div>
+</div>
+
+<!-- ====== TAB 3: BACKEND ARCHITECTURE ====== -->
+<div id="tab-backend" class="chart-section">
+  <div class="chart-title">⚙️ Backend Architecture</div>
+  <div class="chart-desc">โครงสร้าง Flask Backend แต่ละ module และความสัมพันธ์</div>
+  <div class="mermaid-wrap">
+    <div class="mermaid">
+flowchart TD
+    subgraph ENTRY["Entry Point"]
+        APP["🔵 app.py\nFlask + SocketIO\nport 5000"]
+    end
+
+    subgraph API_LAYER["API Layer — /api/*"]
+        DA["📌 drone_api.py\n/drone/status\n/drone/telemetry\n/drone/mission\n/drone/arm\n/drone/takeoff\n/drone/rtl"]
+        OA["📦 order_api.py\n/orders\n/orders/:id"]
+        MA["🍽️ menu_api.py\n/menu/items"]
+        AA["👤 admin_api.py\n/admin/dashboard"]
+        HEALTH["💚 /api/health"]
+    end
+
+    subgraph DRONE_LAYER["Drone Layer"]
+        DC["🔌 connector.py\nDroneConnector (Singleton)\nMAVLink connection\nHeartbeat thread"]
+        TEL["📡 telemetry.py\nTelemetryReader\nget_telemetry()"]
+        MIS["🗺️ mission.py\nbuild_delivery_mission()\nupload_mission()"]
+        CMD["⚡ commander.py\nDroneCommander\narm() / disarm()\ntakeoff() / land()\ngoto_position()"]
+    end
+
+    subgraph SERVICE_LAYER["Service Layer"]
+        OS["📋 order_service.py\ncreate_order()\nget_all()\nupdate_status()"]
+    end
+
+    subgraph DATA_LAYER["Data Layer"]
+        DB_MOD["🗄️ db.py\nget_db()\ninit_db()"]
+        SQLITE[("💾 SQLite\norders.db")]
+    end
+
+    subgraph WS_LAYER["WebSocket Layer"]
+        WS["🔌 websocket/telemetry.py\nSocket.IO handlers\nstart_telemetry\nstop_telemetry\ncommand"]
+    end
+
+    subgraph CFG["Configuration"]
+        CFG_PY["⚙️ config.py\nMAVLINK_CONNECTION\nMAVLINK_BAUD\nSITL_MODE\nHOME_LAT/LON\nDEFAULT_TAKEOFF_ALT"]
+    end
+
+    APP --> DA & OA & MA & AA & HEALTH
+    APP --> WS
+
+    DA --> DC & TEL & MIS & CMD
+    OA --> OS
+    OS --> DB_MOD
+    DB_MOD --> SQLITE
+
+    WS --> DC & TEL & CMD
+
+    DC & TEL & MIS & CMD --> CFG_PY
+
+    TEL --> DC
+    MIS --> DC
+    CMD --> DC
+
+    style ENTRY fill:#1e293b,stroke:#0ea5e9,color:#e2e8f0
+    style API_LAYER fill:#1e1b4b,stroke:#818cf8,color:#e2e8f0
+    style DRONE_LAYER fill:#1a1a3e,stroke:#6366f1,color:#e2e8f0
+    style SERVICE_LAYER fill:#1c2b1c,stroke:#4ade80,color:#e2e8f0
+    style DATA_LAYER fill:#1c1c2b,stroke:#a78bfa,color:#e2e8f0
+    style WS_LAYER fill:#1a2e3b,stroke:#38bdf8,color:#e2e8f0
+    style CFG fill:#2b1c1c,stroke:#f87171,color:#e2e8f0
+    </div>
+  </div>
+</div>
+
+<!-- ====== TAB 4: MAVLINK MISSION ====== -->
+<div id="tab-mavlink" class="chart-section">
+  <div class="chart-title">🛸 MAVLink Mission Upload Sequence</div>
+  <div class="chart-desc">ขั้นตอนการส่ง Waypoints จาก Backend ไปยัง Flight Controller ผ่าน MAVLink Protocol</div>
+  <div class="mermaid-wrap">
+    <div class="mermaid">
+sequenceDiagram
+    participant WEB as 🌐 Web / Test Page
+    participant FLASK as ⚙️ Flask Backend
+    participant PYMAV as 🛰️ pymavlink
+    participant FC as 🎛️ MATEK F405
+
+    WEB->>FLASK: POST /api/drone/mission<br/>{lat, lon, alt}
+
+    activate FLASK
+    FLASK->>FLASK: build_delivery_mission()<br/>สร้าง 4 Waypoints:<br/>① HOME (0,0,0)<br/>② TAKEOFF (home_lat, home_lon, 15m)<br/>③ DELIVERY (user_lat, user_lon, 15m)<br/>④ RTL (0,0,0)
+    FLASK->>PYMAV: upload_mission(waypoints)
+    deactivate FLASK
+
+    activate PYMAV
+    PYMAV->>FC: MAV_CMD_MISSION_START<br/>MISSION_CLEAR_ALL
+    FC-->>PYMAV: MISSION_ACK (cleared)
+
+    PYMAV->>FC: MISSION_COUNT = 4
+    FC-->>PYMAV: MISSION_REQUEST (seq=0)
+
+    PYMAV->>FC: MISSION_ITEM seq=0<br/>MAV_CMD_NAV_WAYPOINT<br/>HOME (0,0,0)
+    FC-->>PYMAV: MISSION_REQUEST (seq=1)
+
+    PYMAV->>FC: MISSION_ITEM seq=1<br/>MAV_CMD_NAV_TAKEOFF<br/>(home_lat, home_lon, alt=15)
+    FC-->>PYMAV: MISSION_REQUEST (seq=2)
+
+    PYMAV->>FC: MISSION_ITEM seq=2<br/>MAV_CMD_NAV_WAYPOINT<br/>(user_lat, user_lon, alt=15)
+    FC-->>PYMAV: MISSION_REQUEST (seq=3)
+
+    PYMAV->>FC: MISSION_ITEM seq=3<br/>MAV_CMD_NAV_RETURN_TO_LAUNCH<br/>(RTL)
+    FC-->>PYMAV: MISSION_ACK (accepted ✅)
+    deactivate PYMAV
+
+    PYMAV-->>FLASK: Mission uploaded OK
+    FLASK-->>WEB: {success: true,<br/>waypoints: 4,<br/>message: "Mission uploaded"}
+
+    Note over FC: โดรนเก็บ Waypoints ไว้ในหน่วยความจำ<br/>ยังคง DISARMED — ไม่บินจนกว่า Admin จะสั่ง
+    </div>
+  </div>
+</div>
+
+<!-- ====== TAB 5: TELEMETRY LOOP ====== -->
+<div id="tab-telemetry" class="chart-section">
+  <div class="chart-title">📡 Telemetry Real-time Loop</div>
+  <div class="chart-desc">การส่งข้อมูลสถานะโดรนแบบ Real-time ผ่าน WebSocket Socket.IO</div>
+  <div class="mermaid-wrap">
+    <div class="mermaid">
+flowchart TD
+    subgraph FC_SIDE["🎛️ Flight Controller"]
+        FC_SEND["FC broadcasts MAVLink messages\nทุก 50-200ms:\n• HEARTBEAT\n• GLOBAL_POSITION_INT\n• SYS_STATUS\n• ATTITUDE\n• GPS_RAW_INT\n• VFR_HUD"]
+    end
+
+    subgraph BACKEND_SIDE["⚙️ Backend Thread"]
+        READ["🔄 TelemetryReader\nget_telemetry()\nอ่าน MAVLink messages"]
+        PARSE["📊 Parse & Flatten:\nlat, lon, alt\nheading, groundspeed\nbattery_remaining\narmed, mode\ngps_fix_type, satellites"]
+        CACHE["💾 Cache telemetry\nใน DroneConnector\n_telemetry_cache"]
+        EMIT["📤 socketio.emit('telemetry')\nส่งทุก 500ms"]
+    end
+
+    subgraph CLIENT_SIDE["🌐 Web Client"]
+        RECV["📥 socket.on('telemetry')\nรับข้อมูล"]
+        UPDATE_MAP["🗺️ อัปเดตตำแหน่งโดรน\nบน Leaflet Map"]
+        UPDATE_HUD["📊 อัปเดต HUD:\n🔋 Battery\n📡 Mode\n🧭 Heading\n🛰️ GPS Status"]
+    end
+
+    subgraph REST_SIDE["🔌 REST API (ทางเลือก)"]
+        GET_TEL["GET /api/drone/telemetry\nดึงข้อมูลล่าสุดจาก cache\n(ไม่ต้อง Socket.IO)"]
+    end
+
+    FC_SEND -->|"Serial COM3\nหรือ Telemetry Radio 915MHz"| READ
+    READ --> PARSE
+    PARSE --> CACHE
+    CACHE --> EMIT
+    EMIT -->|"Socket.IO\nWebSocket"| RECV
+    RECV --> UPDATE_MAP
+    RECV --> UPDATE_HUD
+
+    CACHE -.->|"HTTP GET"| GET_TEL
+
+    subgraph GPS_FALLBACK["📍 GPS Fallback Logic"]
+        GPS_CHECK{{"gps_fix_type == 0?\n(ไม่มีสัญญาณ GPS)"}}
+        USE_GPS["✅ ใช้พิกัดจาก GPS\nจริงจาก FC"]
+        USE_HOME["🏠 ใช้พิกัด Home\nจาก config.py\n(15.2132, 102.4936)"]
+    end
+
+    PARSE --> GPS_CHECK
+    GPS_CHECK -->|"No"| USE_GPS
+    GPS_CHECK -->|"Yes"| USE_HOME
+
+    style FC_SIDE fill:#3b1515,stroke:#f87171,color:#e2e8f0
+    style BACKEND_SIDE fill:#1e1b4b,stroke:#818cf8,color:#e2e8f0
+    style CLIENT_SIDE fill:#1e3a5f,stroke:#0ea5e9,color:#e2e8f0
+    style REST_SIDE fill:#1c2b1c,stroke:#4ade80,color:#e2e8f0
+    style GPS_FALLBACK fill:#78350f,stroke:#fbbf24,color:#e2e8f0
+    </div>
+  </div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#1e293b',
+      primaryTextColor: '#e2e8f0',
+      primaryBorderColor: '#334155',
+      lineColor: '#64748b',
+      secondaryColor: '#0f172a',
+      tertiaryColor: '#1e293b',
+      background: '#0f172a',
+      mainBkg: '#1e293b',
+      nodeBorder: '#334155',
+      clusterBkg: '#1e293b',
+      titleColor: '#e2e8f0',
+      edgeLabelBackground: '#1e293b',
+      actorBkg: '#1e293b',
+      actorBorder: '#0ea5e9',
+      actorTextColor: '#e2e8f0',
+      actorLineColor: '#334155',
+      signalColor: '#94a3b8',
+      signalTextColor: '#e2e8f0',
+      labelBoxBkgColor: '#1e293b',
+      labelBoxBorderColor: '#334155',
+      labelTextColor: '#e2e8f0',
+      loopTextColor: '#e2e8f0',
+      noteBorderColor: '#334155',
+      noteBkgColor: '#0f172a',
+      noteTextColor: '#94a3b8',
+      activationBorderColor: '#0ea5e9',
+      activationBkgColor: '#1e293b',
+      sequenceNumberColor: '#0ea5e9'
+    },
+    flowchart: {
+      curve: 'basis',
+      padding: 20
+    },
+    sequence: {
+      diagramMarginX: 50,
+      diagramMarginY: 10,
+      actorMargin: 80,
+      width: 180,
+      height: 50,
+      boxMargin: 10,
+      boxTextMargin: 5,
+      noteMargin: 10,
+      messageMargin: 35,
+      mirrorActors: true,
+      showSequenceNumbers: true
+    }
+  });
+
+  function showTab(name) {
+    document.querySelectorAll('.chart-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+
+</body>
+</html>
