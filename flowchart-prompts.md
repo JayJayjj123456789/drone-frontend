@@ -1,5 +1,16 @@
 ﻿# 📊 Smart Pilot-X — System Flowchart Prompts (Mermaid)
 
+## 🔌 Simple Integration Overview
+
+```mermaid
+flowchart LR
+    A["💻 Laptop\n(Browser)"] -->|"HTTP POST\n/api/drone/mission"| B["⚙️ Flask Backend\nlocalhost:5000"]
+    B -->|"MAVLink\nCOM3 / USB"| C["📋 Mission Planner\n(ดูเส้นทาง)"]
+    C -->|"Waypoints"| D["🚁 Drone\nMATEK F405"]
+```
+
+---
+
 > Copy แต่ละ block ไปใช้ใน [Mermaid Live Editor](https://mermaid.live) หรือ GitHub Markdown ได้เลย
 
 ---

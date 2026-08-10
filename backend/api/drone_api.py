@@ -36,11 +36,29 @@ def status():
 
 @drone_bp.route("/connect", methods=["POST"])
 def connect():
+    data = request.get_json() or {}
+    port = data.get("port", None)
+    baud = data.get("baud", None)
+
     dc = DroneConnector()
-    ok = dc.connect()
+    # force reconnect if port changed
+    if dc.is_connected():
+        info = dc.get_connection_info()
+        if port and info.get("port") != port:
+            dc.disconnect()
+        else:
+            return jsonify({"success": True, "message": f"Already connected on {info.get('port')}", "port": info.get("port")})
+
+    if baud:
+        baud = int(baud)
+
+    ok = dc.connect(port=port, baud=baud)
+    info = dc.get_connection_info()
     return jsonify({
         "success": ok,
-        "message": "Drone connected" if ok else "Connection failed"
+        "message": f"Connected on {info.get('port')}" if ok else "Connection failed — check COM port and baud",
+        "port": info.get("port"),
+        "baud": info.get("baud"),
     })
 
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Test Drone Delivery</title>
+    <title>Smart Pilot-X — Mission Control</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
@@ -19,351 +19,968 @@
         .sidebar {
             background: #1E293B;
             border-right: 1px solid #334155;
-            width: 400px;
-            padding: 24px;
+            width: 380px;
+            min-width: 380px;
             display: flex;
             flex-direction: column;
             overflow-y: auto;
         }
-        .map-container {
-            flex: 1;
-            position: relative;
-        }
-        #map {
-            width: 100%;
-            height: 100%;
+        .sidebar-header {
+            padding: 20px 20px 0;
         }
         h1 {
-            font-size: 24px;
-            font-weight: 600;
-            margin-bottom: 8px;
+            font-size: 20px;
+            font-weight: 700;
             color: #38BDF8;
+            margin-bottom: 2px;
         }
-        .subtitle {
-            color: #94A3B8;
-            font-size: 14px;
-            margin-bottom: 24px;
+        .subtitle { color: #64748B; font-size: 12px; margin-bottom: 16px; }
+
+        /* ── TELEMETRY HUD ── */
+        .hud {
+            background: #0F172A;
+            border-top: 1px solid #334155;
+            border-bottom: 1px solid #334155;
+            padding: 14px 20px;
+        }
+        .hud-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .hud-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #334155;
+            display: inline-block;
+            margin-right: 6px;
+            transition: background 0.3s;
+        }
+        .hud-dot.live { background: #22C55E; box-shadow: 0 0 6px #22C55E; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+        .hud-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .hud-card {
+            background: #1E293B;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+        .hud-card.full { grid-column: 1 / -1; }
+        .hud-card .label {
+            font-size: 10px;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .hud-card .value {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            color: #F8FAFC;
+        }
+        .hud-card .value.green { color: #22C55E; }
+        .hud-card .value.yellow { color: #EAB308; }
+        .hud-card .value.red { color: #EF4444; }
+        .hud-card .value.blue { color: #38BDF8; }
+        .hud-card .unit {
+            font-size: 11px;
+            color: #64748B;
+            margin-left: 3px;
+            font-weight: 400;
+        }
+
+        /* Battery bar */
+        .batt-bar {
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        .batt-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s, background 0.5s;
+        }
+
+        /* Armed badge */
+        .armed-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .armed-badge.armed { background: rgba(239,68,68,0.2); color: #EF4444; border: 1px solid #EF4444; }
+        .armed-badge.disarmed { background: rgba(34,197,94,0.2); color: #22C55E; border: 1px solid #22C55E; }
+
+        /* GPS badge */
+        .gps-badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .gps-badge.fix { background: rgba(34,197,94,0.2); color: #22C55E; border: 1px solid #22C55E; }
+        .gps-badge.nofix { background: rgba(239,68,68,0.2); color: #EF4444; border: 1px solid #EF4444; }
+
+        /* Attitude visual */
+        .attitude-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-top: 4px;
+        }
+        .att-bar-wrap { flex: 1; }
+        .att-label { font-size: 10px; color: #475569; margin-bottom: 2px; }
+        .att-bar {
+            height: 4px;
+            background: #334155;
+            border-radius: 2px;
+            position: relative;
+        }
+        .att-fill {
+            position: absolute;
+            top: 0; height: 100%;
+            background: #38BDF8;
+            border-radius: 2px;
+            left: 50%;
+            transform-origin: left;
+            transition: width 0.3s;
+        }
+
+        /* ── MISSION PANEL ── */
+        .mission-panel { padding: 16px 20px; flex: 1; }
+        .section-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
         }
         .instruction {
             background: #0F172A;
             border: 1px solid #334155;
             border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 20px;
-            font-size: 13px;
-            color: #CBD5E1;
-        }
-        .instruction strong {
-            color: #38BDF8;
-        }
-        label {
-            display: block;
-            font-size: 14px;
-            font-weight: 500;
-            margin-bottom: 8px;
-            color: #CBD5E1;
-        }
-        input {
-            width: 100%;
             padding: 10px 12px;
-            background: #0F172A;
-            border: 1px solid #334155;
-            border-radius: 8px;
-            color: #F8FAFC;
-            font-size: 14px;
-            font-family: 'Courier New', monospace;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
+            font-size: 12px;
+            color: #94A3B8;
+            line-height: 1.6;
         }
-        input:focus {
-            outline: none;
-            border-color: #38BDF8;
-        }
-        input:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
+        .instruction strong { color: #38BDF8; }
         .coord-group {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 16px;
+            gap: 10px;
+            margin-bottom: 14px;
         }
-        button {
+        .coord-group label { font-size: 11px; color: #64748B; display: block; margin-bottom: 4px; }
+        .coord-group input {
             width: 100%;
-            padding: 14px;
-            background: linear-gradient(135deg, #38BDF8 0%, #22D3EE 100%);
+            padding: 8px 10px;
+            background: #0F172A;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            color: #22D3EE;
+            font-size: 13px;
+            font-family: 'Courier New', monospace;
+        }
+        .coord-group input:disabled { opacity: 0.5; }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #38BDF8, #22D3EE);
             border: none;
             border-radius: 8px;
             color: #0F172A;
-            font-weight: 600;
-            font-size: 15px;
+            font-weight: 700;
+            font-size: 14px;
             cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            margin-bottom: 12px;
+            transition: all 0.2s;
+            margin-bottom: 8px;
         }
-        button:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 8px 16px rgba(56, 189, 248, 0.3);
-        }
-        button:active {
-            transform: translateY(0);
-        }
-        button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none;
-        }
-        button.secondary {
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 16px rgba(56,189,248,0.3); }
+        .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 10px;
             background: #334155;
-            color: #F8FAFC;
-        }
-        button.secondary:hover {
-            background: #475569;
-            box-shadow: none;
-        }
-        .result {
-            padding: 16px;
+            border: none;
             border-radius: 8px;
-            font-size: 14px;
-            display: none;
-            margin-top: 16px;
-        }
-        .result.success {
-            background: rgba(16, 185, 129, 0.1);
-            border: 1px solid #10B981;
-            color: #10B981;
-            display: block;
-        }
-        .result.error {
-            background: rgba(239, 68, 68, 0.1);
-            border: 1px solid #EF4444;
-            color: #EF4444;
-            display: block;
-        }
-        .status {
+            color: #94A3B8;
             font-size: 13px;
-            color: #64748B;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-secondary:hover { background: #475569; }
+
+        .result {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
             margin-top: 12px;
+            line-height: 1.6;
         }
-        .coordinate {
+        .result.success { background: rgba(16,185,129,0.1); border: 1px solid #10B981; color: #10B981; display: block; }
+        .result.error { background: rgba(239,68,68,0.1); border: 1px solid #EF4444; color: #EF4444; display: block; }
+        .coordinate { font-family: 'Courier New', monospace; color: #22D3EE; }
+
+        .status-bar {
+            padding: 10px 20px;
+            background: #0F172A;
+            border-top: 1px solid #1E293B;
+            font-size: 11px;
+            color: #475569;
+            min-height: 36px;
+        }
+
+        /* ── CONNECT PANEL ── */
+        .connect-panel {
+            padding: 14px 20px;
+            border-bottom: 1px solid #334155;
+        }
+        .connect-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-com {
+            flex: 1;
+            padding: 10px 8px;
+            border: 1.5px solid #334155;
+            border-radius: 8px;
+            background: #0F172A;
+            color: #94A3B8;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+        .btn-com:hover { border-color: #38BDF8; color: #38BDF8; }
+        .btn-com.connecting { border-color: #EAB308; color: #EAB308; animation: pulse 1s infinite; }
+        .btn-com.connected { border-color: #22C55E; color: #22C55E; background: rgba(34,197,94,0.08); }
+        .btn-com.failed { border-color: #EF4444; color: #EF4444; }
+        .btn-com .com-label { font-size: 15px; font-weight: 800; font-family: 'Courier New', monospace; }
+        .btn-com .com-sub { font-size: 9px; color: #475569; font-weight: 400; }
+        .btn-com.connected .com-sub { color: #22C55E; }
+        .btn-disconnect {
+            padding: 10px 12px;
+            border: 1.5px solid #334155;
+            border-radius: 8px;
+            background: #0F172A;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .btn-disconnect:hover { border-color: #EF4444; color: #EF4444; }
+        .session-panel { padding: 0 20px 16px; }
+        .session-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .session-item {
+            background: #0F172A;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .session-item:hover { border-color: #38BDF8; background: #1E293B; }
+        .session-item.active { border-color: #38BDF8; background: rgba(56,189,248,0.08); }
+        .session-num {
+            background: #334155;
+            color: #94A3B8;
+            font-size: 10px;
+            font-weight: 700;
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .session-item.active .session-num { background: #38BDF8; color: #0F172A; }
+        .session-coords {
             font-family: 'Courier New', monospace;
-            color: #22D3EE;
+            font-size: 11px;
+            color: #64748B;
+            flex: 1;
         }
-        .leaflet-container {
-            background: #1a1f2e;
-        }
-        .delivery-marker {
-            background: #38BDF8;
-            width: 32px;
-            height: 32px;
-            border-radius: 50% 50% 50% 0;
-            transform: rotate(-45deg);
-            border: 3px solid #0F172A;
-            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.4);
-        }
-        .delivery-marker::after {
-            content: '📦';
-            position: absolute;
-            top: 50%;
+        .session-item.active .session-coords { color: #38BDF8; }
+        .session-time { font-size: 10px; color: #334155; flex-shrink: 0; }
+        .session-empty { font-size: 12px; color: #334155; text-align: center; padding: 12px; }
+
+        /* ── TOAST POPUP ── */
+        .toast {
+            position: fixed;
+            top: 24px;
             left: 50%;
-            transform: translate(-50%, -50%) rotate(45deg);
+            transform: translateX(-50%) translateY(-80px);
+            z-index: 9999;
+            padding: 14px 24px;
+            border-radius: 12px;
             font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+            opacity: 0;
+            min-width: 280px;
+            justify-content: center;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast.success { background: #052e16; border: 1px solid #22C55E; color: #22C55E; }
+        .toast.error { background: #2d0a0a; border: 1px solid #EF4444; color: #EF4444; }
+
+        /* Map */
+        .map-container { flex: 1; position: relative; }
+        #map { width: 100%; height: 100%; }
+        .leaflet-container { background: #1a1f2e; }
+
+        /* Map overlay HUD */
+        .map-hud {
+            position: absolute;
+            top: 12px; right: 12px;
+            z-index: 1000;
+            background: rgba(15,23,42,0.92);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 12px 16px;
+            min-width: 180px;
+            backdrop-filter: blur(8px);
+        }
+        .map-hud .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 0;
+            font-size: 12px;
+        }
+        .map-hud .row .k { color: #475569; }
+        .map-hud .row .v { color: #F8FAFC; font-family: 'Courier New', monospace; font-weight: 600; }
+        .map-hud .row .v.g { color: #22C55E; }
+        .map-hud .row .v.b { color: #38BDF8; }
+        .map-hud .row .v.r { color: #EF4444; }
+        .map-hud-title {
+            font-size: 10px;
+            color: #38BDF8;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #1E293B;
+            padding-bottom: 6px;
         }
     </style>
 </head>
 <body>
-    <div class="sidebar">
-        <h1>🚁 Test Drone Delivery</h1>
-        <div class="subtitle">Click map to set delivery location</div>
 
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h1>🚁 Smart Pilot-X</h1>
+        <div class="subtitle">Mission Control — Real-time Telemetry</div>
+    </div>
+
+    <!-- CONNECT PANEL -->
+    <div class="connect-panel">
+        <div class="section-label">🔌 Connect to Drone</div>
+        <div class="connect-row">
+            <button class="btn-com" id="btnCom3" onclick="connectDrone('COM3', 115200)">
+                <span class="com-label">COM3</span>
+                <span class="com-sub">USB-C · 115200</span>
+            </button>
+            <button class="btn-com" id="btnCom4" onclick="connectDrone('COM4', 57600)">
+                <span class="com-label">COM4</span>
+                <span class="com-sub">Radio · 57600</span>
+            </button>
+            <button class="btn-disconnect" id="btnDisconnect" onclick="disconnectDrone()">⏹ Disc</button>
+        </div>
+    </div>
+
+    <!-- TELEMETRY HUD -->
+    <div class="hud">
+        <div class="hud-title">
+            <span><span class="hud-dot" id="liveDot"></span>Live Telemetry</span>
+            <span id="lastUpdate" style="font-size:10px;color:#334155">--</span>
+        </div>
+        <div class="hud-grid">
+
+            <!-- Battery -->
+            <div class="hud-card">
+                <div class="label">🔋 Battery</div>
+                <div class="value" id="hud-batt">--%<span class="unit"></span></div>
+                <div class="batt-bar"><div class="batt-fill" id="batt-fill" style="width:0%"></div></div>
+            </div>
+
+            <!-- Voltage -->
+            <div class="hud-card">
+                <div class="label">⚡ Voltage</div>
+                <div class="value blue" id="hud-volt">--<span class="unit">V</span></div>
+            </div>
+
+            <!-- Armed -->
+            <div class="hud-card">
+                <div class="label">🔒 Status</div>
+                <div class="value" style="font-size:13px;margin-top:2px">
+                    <span class="armed-badge disarmed" id="hud-armed">DISARMED</span>
+                </div>
+            </div>
+
+            <!-- Mode -->
+            <div class="hud-card">
+                <div class="label">✈️ Mode</div>
+                <div class="value blue" id="hud-mode" style="font-size:14px">--</div>
+            </div>
+
+            <!-- Heading -->
+            <div class="hud-card">
+                <div class="label">🧭 Heading</div>
+                <div class="value" id="hud-heading">--<span class="unit">°</span></div>
+            </div>
+
+            <!-- Altitude -->
+            <div class="hud-card">
+                <div class="label">📏 Altitude</div>
+                <div class="value" id="hud-alt">--<span class="unit">m</span></div>
+            </div>
+
+            <!-- Groundspeed -->
+            <div class="hud-card">
+                <div class="label">💨 Groundspeed</div>
+                <div class="value" id="hud-spd">--<span class="unit">m/s</span></div>
+            </div>
+
+            <!-- Airspeed -->
+            <div class="hud-card">
+                <div class="label">🌬️ Airspeed</div>
+                <div class="value" id="hud-aspd">--<span class="unit">m/s</span></div>
+            </div>
+
+            <!-- Roll -->
+            <div class="hud-card">
+                <div class="label">↩️ Roll</div>
+                <div class="value" id="hud-roll">--<span class="unit">°</span></div>
+            </div>
+
+            <!-- Pitch -->
+            <div class="hud-card">
+                <div class="label">↕️ Pitch</div>
+                <div class="value" id="hud-pitch">--<span class="unit">°</span></div>
+            </div>
+
+            <!-- GPS -->
+            <div class="hud-card full">
+                <div class="label">🛰️ GPS</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+                    <span class="gps-badge nofix" id="hud-gps-badge">NO FIX</span>
+                    <span style="font-size:12px;color:#64748B" id="hud-sats">0 satellites</span>
+                </div>
+                <div style="font-size:11px;color:#475569;margin-top:6px;font-family:'Courier New',monospace" id="hud-coords">--</div>
+            </div>
+
+            <!-- Current -->
+            <div class="hud-card">
+                <div class="label">🔌 Current</div>
+                <div class="value" id="hud-curr">--<span class="unit">A</span></div>
+            </div>
+
+            <!-- Yaw -->
+            <div class="hud-card">
+                <div class="label">🔄 Yaw</div>
+                <div class="value" id="hud-yaw">--<span class="unit">°</span></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MISSION PANEL -->
+    <div class="mission-panel">
+        <div class="section-label">Mission</div>
         <div class="instruction">
-            <strong>How to use:</strong><br>
-            1. Click anywhere on the map to mark delivery point<br>
-            2. Coordinates update automatically<br>
-            3. Click "Send Mission to Drone"
+            <strong>วิธีส่งภารกิจ:</strong><br>
+            1. คลิกบนแผนที่เพื่อเลือกจุดส่งของ<br>
+            2. กด "Send Mission to Drone"
         </div>
 
-        <label>Delivery Coordinates</label>
         <div class="coord-group">
             <div>
-                <input type="text" id="lat" placeholder="Latitude" disabled>
+                <label>Latitude</label>
+                <input type="text" id="lat" placeholder="--" disabled>
             </div>
             <div>
-                <input type="text" id="lon" placeholder="Longitude" disabled>
+                <label>Longitude</label>
+                <input type="text" id="lon" placeholder="--" disabled>
             </div>
         </div>
 
-        <button id="submitBtn" disabled>Send Mission to Drone</button>
-        <button class="secondary" id="clearBtn">Clear Marker</button>
+        <button class="btn-primary" id="submitBtn" disabled>🚀 Send Mission to Drone</button>
+        <button class="btn-secondary" id="clearBtn">✕ Clear Marker</button>
 
         <div class="result" id="result"></div>
-        <div class="status" id="status"></div>
     </div>
 
-    <div class="map-container">
-        <div id="map"></div>
+    <!-- SESSION HISTORY -->
+    <div class="session-panel">
+        <div class="section-label" style="padding-bottom:8px">📋 Mission History</div>
+        <div class="session-list" id="sessionList">
+            <div class="session-empty" id="sessionEmpty">No missions yet — click map to start</div>
+        </div>
     </div>
 
-    <script>
-        const API_BASE = "http://localhost:5000/api";
+    <div class="status-bar" id="statusBar">Connecting to backend...</div>
+</div>
 
-        // Initialize map centered on Phimai area
-        const map = L.map('map').setView([15.2140, 102.4950], 15);
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
 
-        // Dark tile layer
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap',
-            maxZoom: 19
+<!-- MAP -->
+<div class="map-container">
+    <div id="map"></div>
+
+    <!-- Map overlay HUD -->
+    <div class="map-hud">
+        <div class="map-hud-title">📡 Drone Live</div>
+        <div class="row"><span class="k">Battery</span><span class="v g" id="m-batt">--%</span></div>
+        <div class="row"><span class="k">Voltage</span><span class="v b" id="m-volt">-- V</span></div>
+        <div class="row"><span class="k">Mode</span><span class="v b" id="m-mode">--</span></div>
+        <div class="row"><span class="k">Armed</span><span class="v g" id="m-armed">--</span></div>
+        <div class="row"><span class="k">Heading</span><span class="v" id="m-hdg">-- °</span></div>
+        <div class="row"><span class="k">Altitude</span><span class="v" id="m-alt">-- m</span></div>
+        <div class="row"><span class="k">Speed</span><span class="v" id="m-spd">-- m/s</span></div>
+        <div class="row"><span class="k">GPS Sats</span><span class="v" id="m-sats">--</span></div>
+        <div class="row"><span class="k">Roll</span><span class="v" id="m-roll">-- °</span></div>
+        <div class="row"><span class="k">Pitch</span><span class="v" id="m-pitch">-- °</span></div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = "http://localhost:5000/api";
+
+    // ── CONNECT / DISCONNECT ──
+    let connectedPort = null;
+
+    function setComBtn(port, state) {
+        const btn = document.getElementById(port === 'COM3' ? 'btnCom3' : 'btnCom4');
+        const other = document.getElementById(port === 'COM3' ? 'btnCom4' : 'btnCom3');
+        const sub = btn.querySelector('.com-sub');
+        const baud = port === 'COM3' ? '115200' : '57600';
+        const type = port === 'COM3' ? 'USB-C' : 'Radio';
+
+        btn.className = 'btn-com ' + state;
+        other.className = 'btn-com';
+
+        if (state === 'connecting') {
+            sub.textContent = 'Connecting...';
+        } else if (state === 'connected') {
+            sub.textContent = `✓ Connected · ${baud}`;
+        } else if (state === 'failed') {
+            sub.textContent = 'Failed — retry?';
+            setTimeout(() => {
+                btn.className = 'btn-com';
+                sub.textContent = `${type} · ${baud}`;
+            }, 3000);
+        } else {
+            sub.textContent = `${type} · ${baud}`;
+        }
+    }
+
+    function resetAllComBtns() {
+        document.getElementById('btnCom3').className = 'btn-com';
+        document.getElementById('btnCom3').querySelector('.com-sub').textContent = 'USB-C · 115200';
+        document.getElementById('btnCom4').className = 'btn-com';
+        document.getElementById('btnCom4').querySelector('.com-sub').textContent = 'Radio · 57600';
+    }
+
+    async function connectDrone(port, baud) {
+        setComBtn(port, 'connecting');
+        setStatus(`⏳ Connecting to ${port} at ${baud} baud...`);
+        try {
+            const res = await fetch(`${API_BASE}/drone/connect`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ port, baud })
+            });
+            const data = await res.json();
+            if (data.success) {
+                connectedPort = port;
+                setComBtn(port, 'connected');
+                showToast(`Connected on ${port}`, 'success');
+                setStatus(`🟢 Connected on ${port} · ${baud} baud`);
+            } else {
+                setComBtn(port, 'failed');
+                showToast(`Failed: ${data.message}`, 'error');
+                setStatus(`🔴 ${data.message}`);
+            }
+        } catch (e) {
+            setComBtn(port, 'failed');
+            showToast('Cannot reach backend — is it running?', 'error');
+            setStatus('🔴 Cannot reach backend at localhost:5000');
+        }
+    }
+
+    async function disconnectDrone() {
+        try {
+            await fetch(`${API_BASE}/drone/disconnect`, { method: 'POST' });
+            connectedPort = null;
+            resetAllComBtns();
+            showToast('Drone disconnected', 'error');
+            setStatus('⏹ Disconnected');
+        } catch (e) {
+            showToast('Cannot reach backend', 'error');
+        }
+    }
+
+    // ── MAP INIT ──
+    const map = L.map('map').setView([15.2140, 102.4950], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap', maxZoom: 19
+    }).addTo(map);
+
+    // ── STATE ──
+    let deliveryMarker = null;
+    let deliveryLatLng = null;
+    let droneMarker = null;
+    let routeLine = null;
+    let droneHome = { lat: 15.2132, lon: 102.4936 }; // fallback
+    let sessions = []; // history array
+    let activeSessionIdx = null;
+
+    // ── ICONS ──
+    const droneIcon = L.divIcon({
+        html: '<div style="font-size:28px;filter:drop-shadow(0 2px 6px rgba(56,189,248,0.8))">🚁</div>',
+        className: '', iconSize: [32,32], iconAnchor: [16,16]
+    });
+    const deliveryIcon = L.divIcon({
+        html: '<div style="font-size:28px;filter:drop-shadow(0 2px 8px rgba(239,68,68,0.8))">📦</div>',
+        className: '', iconSize: [32,32], iconAnchor: [16,32]
+    });
+
+    // ── TOAST ──
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+        const el = document.getElementById('toast');
+        el.className = `toast ${type}`;
+        el.innerHTML = (type === 'success' ? '✅ ' : '❌ ') + msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+    }
+
+    // ── ROUTE LINE on map ──
+    function drawRoute(homeLat, homeLon, destLat, destLon) {
+        if (routeLine) map.removeLayer(routeLine);
+        routeLine = L.polyline([
+            [homeLat, homeLon],
+            [destLat, destLon],
+            [homeLat, homeLon]
+        ], {
+            color: '#38BDF8',
+            weight: 2.5,
+            opacity: 0.85,
+            dashArray: '8, 6'
         }).addTo(map);
 
-        let deliveryMarker = null;
-        let deliveryLatLng = null;
+        // Fit map to show full route
+        map.fitBounds(routeLine.getBounds(), { padding: [60, 60] });
+    }
 
-        // Click on map to set delivery point
-        map.on('click', function(e) {
-            deliveryLatLng = e.latlng;
+    // ── SESSION HISTORY ──
+    function addSession(lat, lon) {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+        sessions.push({ lat, lon, time: timeStr, marker: deliveryMarker });
+        activeSessionIdx = sessions.length - 1;
+        renderSessions();
+    }
 
-            // Remove old marker
-            if (deliveryMarker) {
-                map.removeLayer(deliveryMarker);
-            }
+    function renderSessions() {
+        const list = document.getElementById('sessionList');
+        const empty = document.getElementById('sessionEmpty');
 
-            // Add new marker with custom icon
-            const customIcon = L.divIcon({
-                className: 'delivery-marker',
-                iconSize: [32, 32],
-                iconAnchor: [16, 32]
+        if (sessions.length === 0) {
+            empty.style.display = 'block';
+            return;
+        }
+        empty.style.display = 'none';
+
+        list.innerHTML = '';
+        sessions.forEach((s, i) => {
+            const item = document.createElement('div');
+            item.className = 'session-item' + (i === activeSessionIdx ? ' active' : '');
+            item.innerHTML = `
+                <div class="session-num">${i + 1}</div>
+                <div class="session-coords">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</div>
+                <div class="session-time">${s.time}</div>`;
+            item.addEventListener('click', () => selectSession(i));
+            list.appendChild(item);
+        });
+        // scroll to bottom
+        list.scrollTop = list.scrollHeight;
+    }
+
+    function selectSession(idx) {
+        const s = sessions[idx];
+        activeSessionIdx = idx;
+
+        // Update inputs
+        document.getElementById('lat').value = s.lat.toFixed(6);
+        document.getElementById('lon').value = s.lon.toFixed(6);
+        deliveryLatLng = { lat: s.lat, lng: s.lon };
+
+        // Move map to session location
+        map.setView([s.lat, s.lon], 16);
+
+        // Re-draw delivery marker
+        if (deliveryMarker) map.removeLayer(deliveryMarker);
+        deliveryMarker = L.marker([s.lat, s.lon], { icon: deliveryIcon })
+            .addTo(map)
+            .bindPopup(`<b>📦 Mission #${idx+1}</b><br>${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}<br><small>${s.time}</small>`)
+            .openPopup();
+
+        // Re-draw route
+        drawRoute(droneHome.lat, droneHome.lon, s.lat, s.lon);
+
+        document.getElementById('submitBtn').disabled = false;
+        renderSessions();
+        setStatus(`📋 Session #${idx+1} selected — ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}`);
+    }
+
+    // ── MAP CLICK ──
+    map.on('click', function(e) {
+        deliveryLatLng = e.latlng;
+
+        // Remove old marker
+        if (deliveryMarker) map.removeLayer(deliveryMarker);
+
+        deliveryMarker = L.marker([e.latlng.lat, e.latlng.lng], { icon: deliveryIcon })
+            .addTo(map)
+            .bindPopup(`<b>📦 Delivery Point</b><br>${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`)
+            .openPopup();
+
+        document.getElementById('lat').value = e.latlng.lat.toFixed(6);
+        document.getElementById('lon').value = e.latlng.lng.toFixed(6);
+        document.getElementById('submitBtn').disabled = false;
+
+        // Draw route line immediately
+        drawRoute(droneHome.lat, droneHome.lon, e.latlng.lat, e.latlng.lng);
+
+        setStatus('📍 จุดส่งของถูกเลือกแล้ว — กด Send Mission to Drone');
+    });
+
+    // ── CLEAR ──
+    document.getElementById('clearBtn').addEventListener('click', function() {
+        if (deliveryMarker) { map.removeLayer(deliveryMarker); deliveryMarker = null; }
+        if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+        deliveryLatLng = null;
+        document.getElementById('lat').value = '';
+        document.getElementById('lon').value = '';
+        document.getElementById('submitBtn').disabled = true;
+        const r = document.getElementById('result');
+        r.className = 'result'; r.style.display = 'none';
+        setStatus('Marker cleared');
+    });
+
+    // ── SEND MISSION ──
+    document.getElementById('submitBtn').addEventListener('click', async function() {
+        if (!deliveryLatLng) return;
+        const btn = document.getElementById('submitBtn');
+        const resultDiv = document.getElementById('result');
+        btn.disabled = true;
+        btn.textContent = '⏳ Sending...';
+        resultDiv.className = 'result'; resultDiv.style.display = 'none';
+
+        try {
+            setStatus('Getting drone telemetry...');
+            const telRes = await fetch(`${API_BASE}/drone/telemetry`);
+            if (!telRes.ok) throw new Error('Drone not connected');
+            const tel = await telRes.json();
+
+            const hasGPS = tel.lat && tel.lon && tel.gps_fix_type > 0;
+            droneHome = {
+                lat: hasGPS ? tel.lat : 15.2132,
+                lon: hasGPS ? tel.lon : 102.4936,
+                alt: 15
+            };
+
+            const waypoints = [
+                droneHome,
+                { lat: deliveryLatLng.lat, lon: deliveryLatLng.lng, alt: 15 },
+                droneHome
+            ];
+
+            setStatus('Uploading mission to drone...');
+            const res = await fetch(`${API_BASE}/drone/mission`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ waypoints })
             });
+            const data = await res.json();
 
-            deliveryMarker = L.marker([e.latlng.lat, e.latlng.lng], {
-                icon: customIcon
-            }).addTo(map);
+            if (res.ok && data.success) {
+                // Add to session history
+                addSession(deliveryLatLng.lat, deliveryLatLng.lng);
 
-            deliveryMarker.bindPopup(`
-                <strong>Delivery Point</strong><br>
-                ${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}
-            `).openPopup();
+                // Draw final route with real home
+                drawRoute(droneHome.lat, droneHome.lon, deliveryLatLng.lat, deliveryLatLng.lng);
 
-            // Update coordinate inputs
-            document.getElementById('lat').value = e.latlng.lat.toFixed(6);
-            document.getElementById('lon').value = e.latlng.lng.toFixed(6);
-            document.getElementById('submitBtn').disabled = false;
-            document.getElementById('status').textContent = 'Delivery point set! Click button to send mission.';
-        });
-
-        // Clear marker button
-        document.getElementById('clearBtn').addEventListener('click', function() {
-            if (deliveryMarker) {
-                map.removeLayer(deliveryMarker);
-                deliveryMarker = null;
-                deliveryLatLng = null;
-            }
-            document.getElementById('lat').value = '';
-            document.getElementById('lon').value = '';
-            document.getElementById('submitBtn').disabled = true;
-            document.getElementById('status').textContent = '';
-            const resultDiv = document.getElementById('result');
-            resultDiv.className = 'result';
-            resultDiv.style.display = 'none';
-        });
-
-        // Send mission
-        document.getElementById('submitBtn').addEventListener('click', async function() {
-            if (!deliveryLatLng) return;
-
-            const submitBtn = document.getElementById('submitBtn');
-            const resultDiv = document.getElementById('result');
-            const statusDiv = document.getElementById('status');
-
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Fetching drone GPS...';
-            resultDiv.className = 'result';
-            resultDiv.style.display = 'none';
-
-            try {
-                // Step 1: Get drone's current GPS location
-                statusDiv.textContent = 'Getting drone GPS position...';
-                const telemetryResponse = await fetch(`${API_BASE}/drone/telemetry`);
-
-                if (!telemetryResponse.ok) {
-                    const error = await telemetryResponse.json();
-                    throw new Error(error.error || 'Drone not connected');
-                }
-
-                const telemetry = await telemetryResponse.json();
-
-                // Use drone GPS if available, fallback to config home location (15.2132, 102.4936)
-                const hasGPS = telemetry.lat && telemetry.lon && telemetry.gps_fix_type > 0;
-                const droneHome = {
-                    lat: hasGPS ? telemetry.lat : 15.2132,
-                    lon: hasGPS ? telemetry.lon : 102.4936,
-                    alt: 15
-                };
-
-                if (!hasGPS) {
-                    statusDiv.textContent = '⚠️ No GPS fix — using config home location (15.2132, 102.4936)';
-                }
-
-                console.log('Drone home position:', droneHome);
-
-                // Step 2: Build 3-waypoint mission
-                // WP1: Drone home (takeoff)
-                // WP2: User-selected delivery location
-                // WP3: Drone home (return)
-                const waypoints = [
-                    droneHome,
-                    {
-                        lat: deliveryLatLng.lat,
-                        lon: deliveryLatLng.lng,
-                        alt: 15
-                    },
-                    droneHome
-                ];
-
-                submitBtn.textContent = 'Sending mission...';
-                statusDiv.textContent = 'Uploading mission to drone...';
-                console.log('Sending mission:', waypoints);
-
-                const response = await fetch(`${API_BASE}/drone/mission`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ waypoints })
-                });
-
-                const data = await response.json();
-
-                if (response.ok && data.success) {
-                    resultDiv.className = 'result success';
-                    resultDiv.innerHTML = `
-                        <strong>✓ Mission Uploaded!</strong><br>
-                        ${data.message}<br>
-                        <div style="margin-top: 8px;">
-                            <strong>Route:</strong><br>
-                            1. Takeoff from <span class="coordinate">${droneHome.lat.toFixed(4)}, ${droneHome.lon.toFixed(4)}</span><br>
-                            2. Deliver to <span class="coordinate">${deliveryLatLng.lat.toFixed(4)}, ${deliveryLatLng.lng.toFixed(4)}</span><br>
-                            3. Return home <span class="coordinate">${droneHome.lat.toFixed(4)}, ${droneHome.lon.toFixed(4)}</span>
-                        </div>
-                    `;
-                    statusDiv.textContent = '✓ Check Mission Planner → Flight Plan → Read WPs';
-                } else {
-                    throw new Error(data.error || 'Mission upload failed');
-                }
-
-            } catch (error) {
-                console.error('Error:', error);
-                resultDiv.className = 'result error';
+                resultDiv.className = 'result success';
                 resultDiv.innerHTML = `
-                    <strong>✗ Error</strong><br>
-                    ${error.message}
-                `;
-                statusDiv.textContent = 'Make sure backend is running and drone is connected';
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Send Mission to Drone';
+                    <strong>✓ Mission Uploaded!</strong><br>${data.message}<br>
+                    <div style="margin-top:8px">
+                        <strong>Route:</strong><br>
+                        🚁 Drone → <span class="coordinate">${droneHome.lat.toFixed(4)}, ${droneHome.lon.toFixed(4)}</span><br>
+                        📦 Deliver → <span class="coordinate">${deliveryLatLng.lat.toFixed(4)}, ${deliveryLatLng.lng.toFixed(4)}</span><br>
+                        🏠 Return → <span class="coordinate">${droneHome.lat.toFixed(4)}, ${droneHome.lon.toFixed(4)}</span>
+                    </div>`;
+
+                showToast('Mission Uploaded Successfully!', 'success');
+                setStatus('✓ Mission sent! Check Mission Planner → Read WPs');
+            } else {
+                throw new Error(data.error || 'Mission upload failed');
             }
-        });
-    </script>
+        } catch (err) {
+            resultDiv.className = 'result error';
+            resultDiv.innerHTML = `<strong>✗ Error</strong><br>${err.message}`;
+            showToast(err.message, 'error');
+            setStatus('Error — make sure backend is running');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🚀 Send Mission to Drone';
+        }
+    });
+
+    // ── TELEMETRY ──
+    function setStatus(msg) { document.getElementById('statusBar').textContent = msg; }
+    function fmt(v, dec = 1) { return v !== null && v !== undefined ? Number(v).toFixed(dec) : '--'; }
+
+    function updateHUD(t) {
+        const batt = t.battery_remaining;
+        const battStr = batt !== null ? batt + '%' : '--%';
+        document.getElementById('hud-batt').innerHTML = battStr;
+        document.getElementById('m-batt').textContent = battStr;
+
+        const fill = document.getElementById('batt-fill');
+        fill.style.width = (batt || 0) + '%';
+        fill.style.background = batt > 50 ? '#22C55E' : batt > 20 ? '#EAB308' : '#EF4444';
+        const battEl = document.getElementById('hud-batt');
+        battEl.className = 'value ' + (batt > 50 ? 'green' : batt > 20 ? 'yellow' : 'red');
+
+        document.getElementById('hud-volt').innerHTML = fmt(t.voltage, 2) + '<span class="unit">V</span>';
+        document.getElementById('m-volt').textContent = fmt(t.voltage, 2) + 'V';
+
+        document.getElementById('hud-mode').textContent = t.mode || '--';
+        document.getElementById('m-mode').textContent = t.mode || '--';
+
+        const armed = t.armed;
+        const armedEl = document.getElementById('hud-armed');
+        armedEl.textContent = armed ? 'ARMED ⚠️' : 'DISARMED';
+        armedEl.className = 'armed-badge ' + (armed ? 'armed' : 'disarmed');
+        const mArmed = document.getElementById('m-armed');
+        mArmed.textContent = armed ? 'ARMED ⚠️' : 'DISARMED';
+        mArmed.className = 'v ' + (armed ? 'r' : 'g');
+
+        document.getElementById('hud-heading').innerHTML = fmt(t.heading, 1) + '<span class="unit">°</span>';
+        document.getElementById('m-hdg').textContent = fmt(t.heading, 1) + '°';
+
+        const altVal = t.relative_alt !== null ? t.relative_alt : t.alt;
+        document.getElementById('hud-alt').innerHTML = fmt(altVal, 1) + '<span class="unit">m</span>';
+        document.getElementById('m-alt').textContent = fmt(altVal, 1) + 'm';
+
+        document.getElementById('hud-spd').innerHTML = fmt(t.groundspeed, 1) + '<span class="unit">m/s</span>';
+        document.getElementById('hud-aspd').innerHTML = fmt(t.airspeed, 1) + '<span class="unit">m/s</span>';
+        document.getElementById('m-spd').textContent = fmt(t.groundspeed, 1) + 'm/s';
+
+        document.getElementById('hud-roll').innerHTML = fmt(t.roll, 2) + '<span class="unit">°</span>';
+        document.getElementById('hud-pitch').innerHTML = fmt(t.pitch, 2) + '<span class="unit">°</span>';
+        document.getElementById('hud-yaw').innerHTML = fmt(t.yaw, 2) + '<span class="unit">°</span>';
+        document.getElementById('m-roll').textContent = fmt(t.roll, 2) + '°';
+        document.getElementById('m-pitch').textContent = fmt(t.pitch, 2) + '°';
+
+        document.getElementById('hud-curr').innerHTML = fmt(t.current, 2) + '<span class="unit">A</span>';
+
+        const hasFix = t.gps_fix_type > 0;
+        const gpsBadge = document.getElementById('hud-gps-badge');
+        gpsBadge.textContent = hasFix ? 'FIX ' + t.gps_fix_type + 'D' : 'NO FIX';
+        gpsBadge.className = 'gps-badge ' + (hasFix ? 'fix' : 'nofix');
+
+        const sats = t.gps_satellites || 0;
+        document.getElementById('hud-sats').textContent = sats + ' satellites';
+        document.getElementById('m-sats').textContent = sats;
+
+        if (hasFix && t.lat && t.lon) {
+            document.getElementById('hud-coords').textContent = `${t.lat.toFixed(6)}, ${t.lon.toFixed(6)}`;
+            droneHome = { lat: t.lat, lon: t.lon, alt: 15 };
+            if (!droneMarker) {
+                droneMarker = L.marker([t.lat, t.lon], { icon: droneIcon }).addTo(map)
+                    .bindPopup('<b>🚁 Drone Position</b>');
+            } else {
+                droneMarker.setLatLng([t.lat, t.lon]);
+            }
+            // Redraw route if delivery point active
+            if (deliveryLatLng) {
+                drawRoute(t.lat, t.lon, deliveryLatLng.lat, deliveryLatLng.lng);
+            }
+        } else {
+            document.getElementById('hud-coords').textContent = 'No GPS fix (indoor)';
+        }
+
+        document.getElementById('liveDot').className = 'hud-dot live';
+        document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('th-TH');
+    }
+
+    async function pollTelemetry() {
+        try {
+            const res = await fetch(`${API_BASE}/drone/telemetry`);
+            if (res.ok) {
+                const t = await res.json();
+                updateHUD(t);
+                setStatus('🟢 Connected — Live telemetry from drone');
+                // reflect connected state on button if not already
+                if (connectedPort) setComBtn(connectedPort, 'connected');
+            } else {
+                document.getElementById('liveDot').className = 'hud-dot';
+                setStatus('🔴 Drone not connected — use Connect buttons above');
+            }
+        } catch (e) {
+            document.getElementById('liveDot').className = 'hud-dot';
+            setStatus('🔴 Cannot reach backend at localhost:5000');
+        }
+    }
+
+    pollTelemetry();
+    setInterval(pollTelemetry, 1000);
+</script>
 </body>
 </html>
